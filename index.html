@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1813">
+<meta name="description" content="บริหารประเทศในฐานะนายกรัฐมนตรีคนที่ 40 อิงเหตุการณ์และกฎหมายจริงของไทย">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ทำเนียบ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#1d1813;color:#f3e9d2;font-family:"Noto Serif Thai",serif;font-size:30px;font-weight:700;line-height:1.5}#splash img{width:112px;height:112px;border-radius:24px}#splash small{font-family:Sarabun,sans-serif;font-size:15px;font-weight:400}</style>
+<title>ทำเนียบ — เกมบริหารประเทศ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;700;900&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/game.css?v=b2491000">
+</head>
+<body>
+<div id="splash" role="status"><img src="icons/icon-192.png" alt="">ทำเนียบ<small>กำลังเปิดทำเนียบ…</small></div>
+<div class="wrap" id="app"></div>
+
+<script src="js/data.js?v=b2491000"></script>
+<script src="js/state.js?v=b2491000"></script>
+<script src="js/engine.js?v=b2491000"></script>
+<script src="js/ui.js?v=b2491000"></script>
+<script src="js/main.js?v=b2491000"></script>
+<script src="js/save.js?v=b2491000"></script>
+<script>if($app) renderStart(); document.getElementById('splash').remove();
+if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});</script>
+</body>
+</html>
