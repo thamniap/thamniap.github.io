@@ -28,7 +28,7 @@ renderStart=(function(prev){ return function(){ const r=prev(); if(typeof docume
   const f=sb.onclick; if(f) sb.onclick=function(e){ const g0=G; const res=f.call(this,e); if(G&&G!==g0&&G.name){ try{ localStorage.removeItem(SAVEK); }catch(_){} try{ saveGame('year'); }catch(_){} } return res; };
   return r; }; })(renderStart); /* b186: เด้งเฉพาะเมื่อข้อมูลที่บันทึกเปลี่ยนจริง */
 function ckToast(where){ try{ const sig=JSON.stringify(G); if(sig===_lastSaveSig) return; _lastSaveSig=sig; }catch(e){} toast(`💾 บันทึกอัตโนมัติ… ปีที่ ${G.year}${where?' · '+where:''}`,{cls:'auto save',ms:2200}); }
-renderYear=(function(prev){ return function(d){ const r=prev(d); if(typeof document!=='undefined'&&G&&!G.over&&!G.preElection&&G.ckY!==G.year){ G.ckY=G.year; if(saveGame('year')){ ckToast(''); cloudPush(); } } return r; }; })(renderYear);
+flowAfter('renderYear','saveGame',function(r,d){ if(typeof document!=='undefined'&&G&&!G.over&&!G.preElection&&G.ckY!==G.year){ G.ckY=G.year; if(saveGame('year')){ ckToast(''); cloudPush(); } } });
 /* ---- 245) เซฟบนคลาวด์ผูกบัญชี Claude: เล่นต่อข้ามเบราว์เซอร์/อุปกรณ์ ---- */
 let _cloud=null, _cloudTried=false;
 async function cloudDb(){ if(_cloudTried) return _cloud; _cloudTried=true; try{ if(typeof window==='undefined'||!window.claude||!window.claude.use) return null; const db=await window.claude.use('db'), user=await window.claude.use('user'); if(!db||!user) return null; const id=await user.id(); if(!id) return null; _cloud={db,col:db.collection('data/users/'+id)}; }catch(e){ _cloud=null; } return _cloud; }
@@ -72,10 +72,10 @@ function saveMoveModal(){ const o=document.createElement('div'), S=saveInfo(); o
 /* ---- b251 · จุดบันทึกระหว่างปี: อยู่ชั้นนอกสุด บันทึกหลังทุกระบบทำงานกับหน้านั้นเสร็จ ---- */
 let _svPage='';
 function saveMark(kind){ if(typeof document==='undefined'||!G||!G.name||!G.s) return; _svPage=kind; saveGame(kind); }
-renderEvent=(function(prev){ return function(...a){ const y=G&&G.year, r=prev(...a); if(G&&!G.over&&G.year===y&&!G.oppMode&&(G.turnEvents||[])[evIndex]&&!document.getElementById('nx')) saveMark('event'); return r; }; })(renderEvent);
+flowWrap('renderEvent','saveMark',prev=>function(...a){ const y=G&&G.year, r=prev(...a); if(G&&!G.over&&G.year===y&&!G.oppMode&&(G.turnEvents||[])[evIndex]&&!document.getElementById('nx')) saveMark('event'); return r; });
 renderResult=(function(prev){ return function(...a){ const r=prev(...a); saveMark('next'); return r; }; })(renderResult);
 renderCampaignResult=(function(prev){ return function(...a){ const r=prev(...a); saveMark('next'); return r; }; })(renderCampaignResult);
-renderYear=(function(prev){ return function(...a){ const r=prev(...a); if(typeof document!=='undefined'&&G&&!G.over&&!G.preElection&&!G.elecMode&&document.getElementById('ytabs')) saveMark('year'); return r; }; })(renderYear);
+flowAfter('renderYear','saveMark',function(r,...a){ if(typeof document!=='undefined'&&G&&!G.over&&!G.preElection&&!G.elecMode&&document.getElementById('ytabs')) saveMark('year'); });
 renderTermReport=(function(prev){ return function(...a){ const r=prev(...a); if(G&&!G.over&&typeof document!=='undefined'&&document.getElementById('nx')) saveMark('term'); return r; }; })(renderTermReport);
 /* สลับไปแอปอื่นตอนอยู่หน้าปี: เก็บสิ่งที่เพิ่งทำด้วย (หน้าอื่นมีจุดบันทึกของตัวเอง ไม่บันทึกกลางทาง) */
 if(typeof document!=='undefined') document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&_svPage==='year'&&G&&!G.over&&!G.elecMode&&document.getElementById('ytabs')&&!document.querySelector('.overlay')) saveGame('year'); });

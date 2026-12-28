@@ -30,3 +30,26 @@ function realEnd(){ return BE0+TOTAL_YEARS-((G&&G.skipped)||[]).length; }
 function flowMarks(){ if(!G.flowMk||G.flowMk.y!==G.year) G.flowMk={y:G.year,m:{}}; return G.flowMk.m; }
 function flowMark(k,v){ flowMarks()[k]=v; }
 function flowRekey(){ const F=G.flow; if(!F||F.kv2) return; (F.items||[]).forEach(it=>{ it.key=recKey(it); }); F.kv2=1; }
+
+/* ================= FLOW: ท่อจังหวะกลาง (b258) =================
+   ฟังก์ชันหลักที่มีหลายระบบมาต่อท้าย (renderYear renderEvent choose buildTurn) ลงทะเบียนเป็น "ขั้น" ที่มีชื่อ แทนการครอบฟังก์ชันซ้อนกันเป็นร้อยชั้น
+   ลำดับ: before = ขั้นที่ลงทะเบียนทีหลังทำก่อน · after = ทำตามลำดับที่ลงทะเบียน (เท่าการครอบซ้อนแบบเดิมทุกประการ)
+   wrap = ใช้เฉพาะขั้นที่ต้องข้าม/เปลี่ยนตัวเลือก/เทียบค่าก่อนหลัง · ดูลำดับจริงทั้งหมดด้วย flowList('renderYear') */
+function flowOf(n){ const cur=globalThis[n]; if(cur&&cur._flow) return cur._flow;
+ const F={n,lv:[{id:'base',w:cur,b:[],a:[]}]};
+ F.run=(i,me,args)=>{ const v=F.lv[i]; for(let k=v.b.length-1;k>=0;k--) v.b[k].fn.apply(me,args); const r=v.w.apply(me,args); for(let k=0;k<v.a.length;k++) v.a[k].fn.call(me,r,...args); return r; };
+ const g=function(...a){ return F.run(F.lv.length-1,this,a); }; g._flow=F; globalThis[n]=g; return F; }
+function flowAdd(n,id,o){ const F=flowOf(n); if(F.lv.some(v=>v.id===id||v.b.concat(v.a).some(s=>s.id===id))) throw new Error('FLOW ชื่อขั้นซ้ำ '+n+'/'+id); o(F); }
+function flowBefore(n,id,fn){ flowAdd(n,id,F=>F.lv[F.lv.length-1].b.push({id,fn})); }
+function flowAfter(n,id,fn){ flowAdd(n,id,F=>F.lv[F.lv.length-1].a.push({id,fn})); }
+function flowWrap(n,id,make){ flowAdd(n,id,F=>{ const i=F.lv.length-1; F.lv.push({id,w:make(function(...a){ return F.run(i,this,a); }),b:[],a:[]}); }); }
+/* รายการขั้นตามลำดับที่ทำงานจริง (ใช้ตรวจและทดสอบ) */
+function flowList(n){ const F=flowOf(n), go=i=>{ const v=F.lv[i]; return [...v.b.slice().reverse().map(s=>'ก่อน '+s.id),...(i?['ครอบ '+v.id,...go(i-1)]:['แกน '+n]),...v.a.map(s=>'หลัง '+s.id)]; }; return go(F.lv.length-1); }
+
+/* ================= DOMWATCH: ผู้เฝ้าหน้าจอตัวเดียว (b258) =================
+   เดิมมี MutationObserver ระดับทั้งหน้าเกือบ 30 ตัวเฝ้าเหตุการณ์เดียวกัน · ตอนนี้มีตัวเดียว แล้วส่งต่อให้แต่ละงานตามลำดับที่ลงทะเบียน
+   top=1 รับเฉพาะตอนมีกล่องใหม่ติดกับ <body> โดยตรง (หน้าต่างเปิด/ปิด) · งานหนึ่งพังไม่ทำให้งานอื่นหยุด · ตัวเฝ้าเฉพาะหน้าต่างยังแยกอยู่ เพราะต้องหายไปพร้อมหน้าต่าง */
+const DOMW={L:[],mo:null};
+function domWatch(id,fn,top){ if(typeof MutationObserver==='undefined') return; if(DOMW.L.some(w=>w.id===id)) throw new Error('DOMWATCH ชื่อซ้ำ '+id); DOMW.L.push({id,fn,top:!!top});
+ if(DOMW.mo) return; DOMW.mo=new MutationObserver(ms=>{ const t=ms.filter(m=>m.target===document.body); DOMW.L.forEach(w=>{ const L=w.top?t:ms; if(!L.length) return; try{ w.fn(L); }catch(e){ setTimeout(()=>{ throw e; },0); } }); });
+ DOMW.mo.observe(document.documentElement,{childList:true,subtree:true}); }
