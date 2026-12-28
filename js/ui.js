@@ -1091,7 +1091,7 @@ function setHudH(){ const h=document.querySelector('.hud'); if(h) document.docum
 function showHelp(){
   const o=document.createElement('div'); o.className='overlay';
   o.innerHTML=`<div class="sheet modal"><div class="memo-head"><div><small>คู่มือฉบับพกพา</small><h2>วิธีอ่านหน้าจอ</h2></div><button class="hbtn dark" data-close="1" aria-label="ปิด">✕</button></div>
-   <h3>อะไรอยู่แท็บไหน</h3><div class="gloss">
+   <h3>แต่ละแท็บมีอะไร</h3><div class="gloss">
    <div><b>📋 สรุป</b><span>สิ่งที่ต้องระวัง ผลปีที่แล้ว และวาระที่รออยู่</span></div>
    <div><b>📜 นโยบาย</b><span>สัญญาหาเสียง สื่อ ศิลปวัฒนธรรม ลงพื้นที่ เทศกาล</span></div>
    <div><b>💰 งบ</b><span>หนี้ ภาษี มาตรการกระตุ้นสังคม งบ 20 กระทรวง ตั้งกระทรวงใหม่</span></div>
