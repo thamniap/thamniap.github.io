@@ -2077,7 +2077,7 @@ renderYear=(function(prev){ return function(d){ const r=prev(d); if(typeof docum
 termReport=(function(prev){ return function(termNo,final,snap){ const h=prev(termNo,final,snap); return h.replace(/(<div class="pterm">[\s\S]*?<\/div>)/,`$1<div class="ptenure">📅 ${tenureTxt(final)}</div>`); }; })(termReport);
 /* ---- 148) หน้าจบเกมแยกจากสรุปวาระท้ายปี ธีมปิดเกม ---- */
 renderEnd=(function(prev){ return function(){ if(typeof document==='undefined') return prev(); if(G&&!G._endIntro){ G._endIntro=1; document.documentElement.classList.add('endmode'); window.scrollTo({top:0}); /* b205: ตัดหน้าสรุปปีสุดท้าย (พื้นครีม) ไปหน้าชะตากรรมพื้นกรมเลย */ }
-  const r=prev(); const sh=$app.querySelector('.sheet'); if(sh) sh.classList.add('endtheme'); return r; }; })(renderEnd);
+  const r=prev(); return r; }; })(renderEnd);
 renderStart=(function(prev){ return function(){ document.documentElement.classList.remove('endmode','elecmode'); return prev(); }; })(renderStart);
 renderStart=(function(prev){ return function(){ const r=prev(); if(typeof document==='undefined') return r; const sb=document.getElementById('startBtn'); if(!sb||document.getElementById('jobpick')) return r;
   sb.insertAdjacentHTML('beforebegin',`<label class="u-fw6">อาชีพก่อนเข้าการเมือง</label><div class="gpick" id="jobpick">${Object.entries(JOBS).map(([k,J])=>`<button class="gopt ${k===jobSel?'sel':''}" data-job="${k}"><span class="gi">${J.i}</span><b>${J.n}</b></button>`).join('')}</div><div class="gdesc" id="jobdesc"></div>`);
@@ -2968,9 +2968,9 @@ renderResult=(function(prev){ return function(ev,res){ const r=prev(ev,res); if(
    sh.querySelectorAll('*').forEach(x=>{ if(x.children.length) return; x.textContent=x.textContent.replace(/ส\.ว\. มีสิทธิ์ยับยั้งภายใน 30 วินาที \(โอกาส ~(\d+)%\)/,(m,p)=>+p<5?'ส.ว. แทบไม่มีทางยับยั้ง':`ส.ว. มีสิทธิ์ยับยั้งภายใน 30 วินาที (โอกาสถูกยับยั้ง ~${p}%)`); }); }
  }catch(e){} return r; }; })(renderResult);
 renderEnd=(function(prev){ return function(...a){ if(typeof document!=='undefined'&&G&&!G._endIntro&&!G._bye&&!G.secDead){ G._bye=1; document.querySelectorAll('.overlay').forEach(x=>x.remove()); return byeModal(()=>renderEnd(...a)); }
-  const r=prev(...a); if(typeof document==='undefined') return r; document.documentElement.classList.remove('elecmode'); $app.querySelectorAll('.secbye').forEach(x=>x.remove()); const te=document.getElementById('toend'); if(te&&!te._b){ te._b=1; te.textContent=`${G.over?'🕯️':'🏁'} ดูบทสรุปการดำรงตำแหน่ง →`; te.onclick=()=>{ G._endIntro=1; renderEnd(); document.documentElement.classList.add('endmode'); const sh=$app.querySelector('.sheet'); if(sh) sh.classList.add('endtheme'); window.scrollTo({top:0}); }; }
+  const r=prev(...a); if(typeof document==='undefined') return r; document.documentElement.classList.remove('elecmode'); $app.querySelectorAll('.secbye').forEach(x=>x.remove()); const te=document.getElementById('toend'); if(te&&!te._b){ te._b=1; te.textContent=`${G.over?'🕯️':'🏁'} ดูบทสรุปการดำรงตำแหน่ง →`; te.onclick=()=>{ G._endIntro=1; renderEnd(); document.documentElement.classList.add('endmode'); window.scrollTo({top:0}); }; }
   const tc=document.getElementById('tochron'); if(tc) tc.textContent='📜 อ่านบันทึกประวัติศาสตร์ (ฉากปิดท้าย)';
-  setTimeout(endContrast,30); return r; }; })(renderEnd);
+  return r; }; })(renderEnd);
 renderStart=(function(prev){ return function(){ const r=prev(); if(typeof document==='undefined') return r; try{
   const sb=document.getElementById('startBtn'), cb=document.getElementById('contBtn'); if(sb&&cb&&cb.nextElementSibling!==sb){ sb.before(cb); }
   const cbx=document.getElementById('cloudBox'); if(cbx){ const ck=()=>{ if(/^💾 บันทึกอัตโนมัติทุกวาระ/.test(cbx.textContent.trim())) cbx.remove(); }; ck(); new MutationObserver(ck).observe(cbx,{childList:true,subtree:true,characterData:true}); }
@@ -3686,7 +3686,6 @@ if(typeof document!=='undefined'){ let _dsT=0; new MutationObserver(()=>{ if(_ds
 
 /* b100-49) มรดกทางการเมือง / ประวัติศาสตร์จะจดจำ / หลังพ้นตำแหน่ง: แสดงเฉพาะหน้าปิดเกม (บันทึกประวัติศาสตร์) */
 renderEnd=(function(prev){ return function(...a){ const r=prev(...a); try{ if(typeof document!=='undefined'){ const d=[...$app.querySelectorAll('details.endsec')].find(x=>/มรดกทางการเมือง/.test((x.querySelector('summary')||{}).textContent||'')); if(d){ G._legHTML=d.querySelector(':scope > :not(summary)')?[...d.children].filter(c=>c.tagName!=='SUMMARY').map(c=>c.outerHTML).join(''):''; d.remove(); } } }catch(e){} return r; }; })(renderEnd);
-renderChronicle=(function(prev){ return function(...a){ const r=prev(...a); try{ if(typeof document!=='undefined'&&G._legHTML){ const c=$app.querySelector('.cctl'); if(c&&!$app.querySelector('.chronleg')) c.insertAdjacentHTML('beforebegin',`<details class="chronleg" open><summary>🏛️ มรดกทางการเมือง · ประวัติศาสตร์จะจดจำ · หลังพ้นตำแหน่ง</summary><div class="chronlegb">${G._legHTML}</div></details>`); } }catch(e){} return r; }; })(renderChronicle);
 
 /* b100-63/67) เลขาฯ แนะนำแลนด์บริดจ์ (สัญญาหาเสียงภาคใต้) → เปิดเมกะโปรเจกต์แล้วเลื่อนไปที่การ์ดแลนด์บริดจ์ทันที */
 try{ PROMEL.southdev='[data-mega]'; }catch(e){}
@@ -4750,7 +4749,6 @@ chronLines=(function(prev){ return function(){ const L=prev(); const out=[]; let
   L.forEach(x=>{ if(x[0]==='g') skip=/เหตุการณ์สำคัญ|มรดกทางการเมือง|หลังพ้นตำแหน่ง/.test(x[1]); if(skip) return; if(x[0]==='p'&&x[1]===endTxt) return; out.push(x); });
   const i=out.findIndex(x=>x[0]==='end'); const add=[]; if(G._legHTML) add.push(['g','มรดกทางการเมือง'],['leg',G._legHTML]); if(G._legendHTML) add.push(['g','ทำเนียบตำนาน'],['leg',G._legendHTML]);
   out.splice(i<0?out.length:i,0,...add); return out; }; })(chronLines);
-renderChronicle=(function(prev){ return function(...a){ const r=prev(...a); try{ $app.querySelectorAll('.chronleg').forEach(x=>x.remove()); }catch(e){} return r; }; })(renderChronicle);
 const HISTK=new Set(), HISTN=new Set();
 histReg();
 /* b206: หัวกล่องเรื่องจริงทำในจุดสร้าง .termpop แล้ว (ไม่แก้หลังวาด) */
@@ -5712,3 +5710,39 @@ function lockRule(root){ if(typeof document==='undefined'||!root||!root.querySel
     rows.forEach((bs,P)=>{ const all=[...P.children].every(x=>x.matches('button')), last=bs[bs.length-1][0], ws=[...new Set(bs.map(x=>x[1]))]; note(all?P:last,'afterend',ws.length>1?key+' '+ws.map(x=>x.split(/[:：]/).slice(1).join(':').trim()).filter(Boolean).slice(-1)[0]:ws[0]); }); }));
   root.querySelectorAll('p.whyno[data-lkn]').forEach(n=>{ if(!used.has(n)) n.remove(); }); root.querySelectorAll('.nohead').forEach(h=>{ if(!h.nextElementSibling) h.remove(); }); }
 if(typeof document!=='undefined'&&typeof MutationObserver!=='undefined'){ let busy=0; new MutationObserver(ms=>{ if(busy||!ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches('.cant,:disabled')||n.querySelector('.cant,:disabled')))||m.type==='attributes')) return; busy=1; try{ lockRule(document.body); }catch(e){ console.error(e); } Promise.resolve().then(()=>{ busy=0; }); }).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-why']}); }
+
+/* ================= b256 · แฟ้มปิดรัฐบาล (แผ่นที่ 1 ของตอนจบ) =================
+   แผ่นนี้เล่าเฉพาะประเทศ · เรื่องของตัวท่าน (ฉายา ระดับผลงาน อันดับ) เว้นว่างไว้ให้เห็น แล้วไปลงบันทึกในแผ่นที่ 2 */
+const endPlain=d=>[...d.children].filter(c=>c.tagName!=='SUMMARY');
+function endFile(){ const sh=$app&&$app.querySelector('.sheet.endsheet'); if(!sh||sh.classList.contains('endfile')) return; const pm=G.over!=='neverpm', q=s=>sh.querySelector(s), D=[...sh.querySelectorAll('details.endsec')], find=re=>D.find(d=>re.test((d.querySelector('summary')||{}).textContent||''));
+ const ban=q('.end-banner'), ten=q('.tenure'), box=document.createElement('div'); sh.classList.add('endfile'); const big=ban&&ban.querySelector('.big'); if(big) big.remove();
+ const H=t=>{ const h=document.createElement('h2'); h.className='endh'; h.textContent=t; return h; }, sub=t=>{ const h=document.createElement('div'); h.className='endsub'; h.textContent=t; return h; }, add=(...x)=>x.forEach(e=>e&&box.append(e)), fold=(t,els)=>{ els=els.filter(Boolean); if(!els.length) return; const d=document.createElement('details'); d.className='endfold'; d.innerHTML=`<summary>${esc(t)}</summary><div></div>`; d.lastElementChild.append(...els); box.append(d); };
+ box.innerHTML=`<div class="memo-head"><div><small>${pm?'แฟ้มปิดรัฐบาล':'บันทึกข้อความ · ฝ่ายค้าน'} · ${pm?endYears():`พ.ศ. ${realY(1)}–${realY(4)}`}</small>${pm?endDots(1):''}</div><div class="stamp">ปิดแฟ้ม</div></div><div class="endart ce-${endArtKey()}"><svg class="cutsvg" viewBox="${/globe|graph|vault|court|vote/.test(endArtKey())?'0 110 390 400" preserveAspectRatio="xMidYMid meet':'0 110 390 400" preserveAspectRatio="xMidYMax slice'}" aria-hidden="true">${ENDART[endArtKey()]()}</svg></div>`;
+ add(ban,ten);
+ if(!pm){ const o=find(/ฝ่ายค้าน/); if(o) add(H('4 ปีในฐานะผู้นำฝ่ายค้าน'),...endPlain(o)); }
+ else { const land=find(/ประเทศที่ท่านทิ้งไว้|ไปได้ไกล/), good=find(/ผลงาน/), bad=find(/ติดหล่ม/), next=find(/รัฐบาลถัดไป/), voice=find(/เสียงของผู้คน/), pol=find(/การเมืองและสไตล์/), tl=q('.endscenes'), ba=q('.endafter');
+  add(H('ประเทศในวันที่ท่านวางมือ')); if(land){ const L=endPlain(land).filter(x=>!(x.matches('.sechint')&&/^ดำรงตำแหน่ง \d+ ปี$/.test(x.textContent.trim()))); land.querySelectorAll('.ptenure,.verdict').forEach(x=>x.remove()); add(...L.filter(x=>x.textContent.trim())); } if(ba&&ba.textContent.trim()) add(ba);
+  if(good) add(sub('ผลงาน'),...endPlain(good)); if(bad&&!/ไม่มีเรื่องที่สร้างความเสียหาย/.test(bad.textContent)) add(sub('จุดที่ติดหล่ม'),...endPlain(bad)); if(next&&!(/ไม่มีงานก่อสร้างค้าง/.test(next.textContent)&&!next.querySelector('.ovmem'))) add(sub('สิ่งที่รัฐบาลถัดไปต้องรับช่วง'),...endPlain(next));
+  if(voice) add(H('เสียงของผู้คน'),...endPlain(voice));
+  add(H('ย้อนดูรัฐบาลนี้')); const ach=tl&&tl.querySelector('.endach'); if(tl) tl.querySelectorAll('.arcsum').forEach(x=>x.remove()); if(ach) ach.remove(); const tb=q('.termgrid'); fold(`เส้นทาง ${tb?tb.children.length:''} สมัย`,[tb,...(tl?endPlain(tl).filter(x=>x.textContent.trim()):[])]); if(ach) fold(`ความสำเร็จใหม่ ${ach.querySelectorAll(':scope > span').length} ข้อ`,[ach]); const be=q('.endbefore'); if(be) fold('ประเทศที่รับช่วงมา',[be]); if(pol) fold('สภาและสไตล์การปกครอง',endPlain(pol));
+  box.insertAdjacentHTML('beforeend',`<section class="endwait"><div class="endwh" role="heading" aria-level="2">รอลงบันทึก</div><p>ประเทศเดินต่อแล้ว แต่หน้าของท่านในประวัติศาสตร์ยังว่างอยู่</p><dl><div><dt>ฉายาที่คนไทยจะจดจำ</dt><dd><span class="redact" role="img" aria-label="ยังไม่ลงบันทึก"></span></dd></div><div><dt>ระดับผลงานตลอดวาระ</dt><dd><span class="redact sm" role="img" aria-label="ยังไม่ลงบันทึก"></span></dd></div><div><dt>อันดับในทำเนียบนายกฯ</dt><dd><span class="redact sm" role="img" aria-label="ยังไม่ลงบันทึก"></span> จาก ${LEGENDS.length+1}</dd></div></dl></section>`); }
+ box.insertAdjacentHTML('beforeend',`<div class="confirmbar ready"><div class="cbrow">${pm?'<button class="btn red" id="tochron">📜 เปิดบันทึกประวัติศาสตร์</button>':'<button class="btn red" id="again">เริ่มต้นใหม่</button>'}</div></div>`);
+ sh.replaceChildren(...box.childNodes); const c=document.getElementById('tochron'), g=document.getElementById('again'); if(c) c.onclick=chronEnter; if(g) g.onclick=()=>renderStart(); }
+function chronEnter(){ if(CUT.on||!CUT.can('archive')) return renderChronicle(); CUT.on=1; try{ renderChronicle(); } finally { CUT.show('archive',{n:G.name}); } }
+/* สมุดจดหมายเหตุเปิดออก ปากกาเขียน แล้วประทับตรา (ไม่มีคน) */
+CUTSC.archive=o=>({t:'ลงบันทึกประวัติศาสตร์',s:'รัฐบาล '+o.n,dur:3900,vb:'0 20 390 700',svg:`<path d="M-1500-900h3400V430H-1500z" class="a-wall"/>${[70,170,270].map((y,r)=>`<path d="M-1500 ${y+62}h3400v9H-1500z" class="k-brn"/>${Array.from({length:44},(_,i)=>`<g transform="translate(${-900+i*50} ${y+(i*7+r*5)%3*5})"><rect width="38" height="${62-(i*7+r*5)%3*5}" rx="2" class="${['k-brn2','a-desk','k-gold','k-brn'][(i*3+r)%4]}"/><path d="M8 12h22M8 18h22" class="s-gold"/></g>`).join('')}`).join('')}<path d="M-1500 430h3400v1700H-1500z" class="a-desk"/><path d="M-1500 430h3400v8H-1500z" class="k-gold"/>
+ <ellipse cx="195" cy="560" rx="185" ry="16" class="k-shade"/><rect x="190" y="350" width="172" height="206" rx="6" class="k-brn"/><rect x="194" y="356" width="160" height="194" rx="3" class="k-cream"/>
+ ${[392,416,440,464].map((y,i)=>`<path d="M214 ${y}h${[118,98,124,84][i]}" pathLength="100" class="aline dl${[7,9,11,12][i]}"/>`).join('')}<g class="astamp"><circle cx="300" cy="512" r="25" fill="none" stroke="#c62828" stroke-width="4"/><path d="M288 512l9 9 16-18" fill="none" stroke="#c62828" stroke-width="5" stroke-linecap="round"/></g>
+ <g class="abook"><rect x="194" y="350" width="172" height="206" rx="6" class="k-red"/><rect x="206" y="364" width="146" height="178" rx="4" fill="none" class="s-gold"/><path d="M236 420h86M246 436h66" class="s-gold"/></g>
+ <g class="apen"><g transform="translate(330 388)"><path d="M0 0l8-20 60-92 16 10-60 92z" class="k-ink"/><path d="M0 0l8-20 15 10z" class="k-gold"/></g></g>`});
+renderEnd=(function(prev){ return function(...a){ const r=prev(...a); if(typeof document!=='undefined'){ try{ endFile(); endDiedTx(); }catch(e){ console.error(e); } } return r; }; })(renderEnd);
+
+/* ================= b256 · ขอบบนของจอ =================
+   พื้นที่หลังนาฬิกาและกล้องหน้าใช้สีพื้นของ html/body (แอปที่ติดตั้งไว้ก่อน) หรือเห็นเนื้อหาเอง (ติดตั้งใหม่) → ตั้งให้ตรงกับสีบนสุดของหน้าที่เห็นอยู่ รวมถึงตอนมีหน้าต่างซ้อนหรือฉากเต็มจอ */
+function tintRgb(s){ let m=/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?\)/.exec(s||''); if(m) return [m[1]*255,m[2]*255,m[3]*255,m[4]===undefined?1:+m[4]]; m=/rgba?\(([^)]+)\)/.exec(s||''); if(!m) return null; const p=m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0],p[1],p[2],p[3]===undefined?1:p[3]]; }
+function topTint(){ if(typeof document==='undefined'||!$app) return; const root=document.documentElement; if(innerWidth>700){ root.style.backgroundColor=''; document.body.style.backgroundColor=''; return; }
+ const of=e=>{ const c=getComputedStyle(e), g=/gradient/.test(c.backgroundImage)&&tintRgb(c.backgroundImage); return g||tintRgb(c.backgroundColor); };
+ const base=$app.querySelector(':scope > .hud')||$app.querySelector('.startsheet .title')||$app.querySelector(':scope > .sheet'); let C=base&&of(base); if(!C||C[3]<.5) C=[61,52,44,1];
+ document.querySelectorAll('body > .overlay,body > .cut:not(.bye)').forEach(o=>{ const t=of(o); if(t) C=[0,1,2].map(i=>t[i]*t[3]+C[i]*(1-t[3])).concat(1); });
+ const s=`rgb(${C.slice(0,3).map(Math.round).join(', ')})`; if(root.style.backgroundColor===s) return; root.style.backgroundColor=s; document.body.style.backgroundColor=s; const m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=s; }
+if(typeof document!=='undefined'&&typeof MutationObserver!=='undefined'&&document.body){ let q=0; const go=()=>{ if(!q){ q=1; requestAnimationFrame(()=>{ q=0; topTint(); }); } }; const ob=new MutationObserver(go); ob.observe(document.body,{childList:true,attributes:true,attributeFilter:['class','data-theme'],subtree:false}); if($app) ob.observe($app,{childList:true,subtree:false,attributes:true}); ob.observe(document.documentElement,{attributes:true,attributeFilter:['class']}); addEventListener('resize',go); setTimeout(go,60); }

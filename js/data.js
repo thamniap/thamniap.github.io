@@ -3749,7 +3749,7 @@ const INVCARD={hsr:['🚄','รถไฟความเร็วสูง','เ�
   cityplan:['🚈','รถไฟฟ้าหัวเมือง','6 เมือง · เลือกเมือง สเปก และรูปแบบลงทุน','ระบบรางในเมืองหลักของแต่ละภาค ลดรถติดและทำให้เมืองพร้อมเป็นเจ้าภาพงานใหญ่','ได้: คุณภาพชีวิตคนเมือง · ฐานเสียงภาคนั้น · ความพร้อมของเมือง'],
   mega:['🏗️','เมกะโปรเจกต์ระดับประเทศ','สมัยละ 1 โครงการ · เลือกภาค โครงการ และรูปแบบ','โครงการใหญ่ที่เปลี่ยนหน้าตาภูมิภาค ฐานเสียงขึ้นทันที แลกกับเงิน หนี้ และแรงกดดันจากกลุ่มผลประโยชน์','ได้: ฐานเสียงภาคนั้นขึ้นทันที · เศรษฐกิจภูมิภาค'],
   npark:['🏞️','อุทยานแห่งชาติขนาดใหญ่','เลือกภาคและรูปแบบอุทยาน','ประกาศพื้นที่อนุรักษ์ผืนใหญ่ ช่วยสิ่งแวดล้อมและการท่องเที่ยว แต่ต้องจัดการกับคนในพื้นที่','ได้: สิ่งแวดล้อม · ท่องเที่ยว · ภาพลักษณ์']};
-const AB_SKIP='.hud,#app>.sheet>.plfoot,.d,.tag,.pros,.edge,.orgrid>span,.pneed,.chip,.trchip,.ctag,.minchip,.yrpill,.strchip,.campfoot,.ytwrap,.stickfoot,.confirmbar,.navrow';
+const AB_SKIP='.hud,.startsheet .title,#app>.sheet>.plfoot,.d,.tag,.pros,.edge,.orgrid>span,.pneed,.chip,.trchip,.ctag,.minchip,.yrpill,.strchip,.campfoot,.ytwrap,.stickfoot,.confirmbar,.navrow';
 
 /* ---- ดีลสีเทา = เงินเข้ากระเป๋านายกฯ เท่านั้น · รายได้ที่เข้าคลังไม่ใช่ดีลสีเทา · การให้เอกชนเดินรถตามสัมปทานไม่ใช่คอร์รัปชัน ---- */
 const GREY_TREASURY=/สัมปทาน|นิรโทษกรรมภาษี|โอนแต่ภาระ|ช่องโหว่|คงกฎเดิม|ขายสินทรัพย์/;
@@ -3837,7 +3837,7 @@ const DS_THEMES=['office','royal','vacation','weekend','press','opposition','sic
 /* คลาสของ popup/หน้า → ธีม · ทุก overlay/sheet ใหม่ต้องอยู่ในตารางนี้ (เทสต์ tests/ui.test.js ตรวจ) */
 const DS_THEME_MAP={opposition:['oppsheet','oppov'],press:['jqov','jqsheet'],vacation:['vacsheet','vacalert','vacov'],weekend:['wksheet','wkqz'],sick:['sicksheet','sickov'],election:['elecsheet','elecov','pnameov','slogmemo','cabform','alignov'],diplomacy:['tripsheet','tripov','quizov','quizsheet'],royal:['royalov','royal'],
  secretary:['saintroov','saintro','pmemo','bigmanov','festinv','samodal','sagate','flowov','secwork','tbov','bdaysheet','bdsheet','bdov','byeov','jumpm','custsheet'],parliament:['senres','srmodal'],finance:['budform','finov'],invest:['fdsheet','invov','bidmodal','plansheet','msheet','bidov','bidres','siteov'],
- crisis:['mobov','mobsheet'],legacy:['secdeadpop','secnewsov','endsheet','endtheme','chron','newsov','archov','arcsheet','scfly','achpop'],intro:['introov'],office:['endcine','divov','capiov','capisheet','rulesov','rulessheet','errov','errsheet','advov','confmodal','ntcov','disclov','movov','cut','discl','modal','fade','fovph','fov']};
+ crisis:['mobov','mobsheet'],legacy:['secdeadpop','secnewsov','endsheet','chronsheet','newsov','archov','arcsheet','scfly','achpop'],intro:['introov'],office:['endcine','divov','capiov','capisheet','rulesov','rulessheet','errov','errsheet','advov','confmodal','ntcov','disclov','movov','cut','discl','modal','fade','fovph','fov']};
 
 /* b100-72) อาชีพเก่าของนายกฯ: ตัวเลือกพิเศษตามความชำนาญ (ติดป้ายบอกผู้เล่นทุกครั้ง) */
 const JOBX={
