@@ -3145,3 +3145,20 @@ html{background-color:var(--hb-bg)}
 .wrap:not(:has(>.hud)){padding-top:calc(14px + var(--sat))}
 /* รางแถบทุนและป้าย พ.ศ. ต้องต่างจากสีแถบรัฐบาล */
 #app .hud:not(.opphud,.elechud) :is(.pcbar,.yrpill){background:#1d1915}
+
+/* ================= b255 · หน้าหลักบนมือถือเต็มจอ ไม่มีขอบมน (หน้าต่างซ้อน .overlay คงเดิม) ================= */
+@media (max-width:700px){
+ #app{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding:0;overflow-x:clip}
+ #app:has(>.sheet){background:var(--c-bg)}#app:has(>.endtheme){background:#1d1f2b}
+ #app>*{flex:none;min-width:0}
+ #app>.hud.hud{margin:0}
+ #app>.sheet.sheet.sheet.sheet{flex:1 0 auto;width:100%;margin:0;border-radius:0;box-shadow:none}
+ #app>.sheet.sheet.sheet.sheet:not(.urgentmode,.coalmode){border:0}
+ :where(#app)>.sheet::after{content:'';display:block;height:60px}
+ /* แถบสรุปท้ายหน้าแนบขอบจอเต็มความกว้าง */
+ #app>.sheet.sheet.sheet.sheet:has(>:is(.bidsum,.cabsum,.plfoot)){padding-bottom:0}#app>.sheet:has(>:is(.bidsum,.cabsum,.plfoot))::after{display:none}
+ #app>.sheet>:is(.bidsum,.cabsum,.plfoot){margin-left:-20px;margin-right:-20px;border-radius:0;border-left:0;border-right:0}#app>.sheet.sheet>:is(.bidsum,.cabsum,.plfoot){padding:var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom,0px))!important}
+ #app>.sheet .csrch{max-width:none;margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}
+ #app:not(:has(>.hud))>.sheet{padding-top:calc(var(--sp-5) + var(--sat))}
+}
+@media (max-width:480px){#app>.sheet>:is(.bidsum,.cabsum,.plfoot){margin-left:-15px;margin-right:-15px}#app>.sheet .csrch{margin-left:-15px;margin-right:-15px;padding-left:15px;padding-right:15px}}
