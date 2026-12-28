@@ -1477,11 +1477,11 @@ function hearMajor(ev){ if(ev.mission||ev.project) return true; if(!HEARCAT.test
 function hearOk(ev){ return !ev.urgent && !ev.system && !ev.campaign && !ev.coup && hearMajor(ev); }
 /* b223 · 3.2: ประชาพิจารณ์ = ใช้ทุน 2 เพื่อลดผลเสียครึ่งหนึ่ง เฉพาะความนิยมที่ลดและความไม่พอใจของกลุ่มที่เพิ่ม (applyHearing) · ไม่เปลี่ยนโอกาสสำเร็จ เงิน หรือค่าอื่น
    ข้อความบอกผลจริงของตัวเลือกที่เลือก ถ้าตัวเลือกไม่มีผลเสียสองอย่างนี้ บอกตรงๆ ว่าไม่ช่วย */
-function hearHint(C){ const base='ฟังเสียงคนที่ได้รับผลกระทบก่อนตัดสิน ใช้ทุน 2 ถ้าตัวเลือกทำให้ความนิยมลดหรือกลุ่มไม่พอใจ ผลเสียส่วนนั้นจะเหลือครึ่งเดียว แต่ไม่ช่วยให้สำเร็จง่ายขึ้น และไม่ลดค่าใช้จ่ายหรือผลด้านอื่น';
+function hearHint(C){ const base='ฟังเสียงคนที่ได้รับผลกระทบก่อนตัดสิน ถ้าตัวเลือกทำให้ความนิยมลดหรือกลุ่มไม่พอใจ ผลเสียส่วนนั้นจะเหลือครึ่งเดียว แต่ไม่ช่วยให้สำเร็จง่ายขึ้น และไม่ลดค่าใช้จ่ายหรือผลด้านอื่น';
   if(!C) return base+' · เลือกตัวเลือกก่อนเพื่อดูว่าคุ้มไหม'; const pop=(C.fx&&C.fx.pop<0)?C.fx.pop:0, G2=Object.entries(C.grp||{}).filter(([k,v])=>v>0&&GROUPS.some(g=>g.id===k));
-  if(!pop&&!G2.length) return 'ตัวเลือกนี้ไม่ทำให้ความนิยมลดหรือกลุ่มไหนไม่พอใจ ทำประชาพิจารณ์ก็ไม่ได้อะไรเพิ่ม (ยังเสียทุน 2)';
+  if(!pop&&!G2.length) return 'ตัวเลือกนี้ไม่ทำให้ความนิยมลดหรือกลุ่มไหนไม่พอใจ ทำประชาพิจารณ์ก็ไม่ได้อะไรเพิ่ม ';
   const L=[]; if(pop) L.push(`ความนิยม ${pop} เหลือ −${Math.floor(-pop/2)}`); G2.forEach(([k,v])=>{ const g=GROUPS.find(x=>x.id===k); L.push(`${g.icon} ${g.name}ไม่พอใจ +${v} เหลือ +${v-Math.floor(v/2)}`); });
-  return 'ถ้าทำประชาพิจารณ์: '+L.join(' · ')+' · ถ้าผลจริงออกมาแย่กว่านี้ ก็ลดครึ่งเช่นกัน · ใช้ทุน 2'; }
+  return 'ถ้าทำประชาพิจารณ์: '+L.join(' · ')+' · ถ้าผลจริงออกมาแย่กว่านี้ ก็ลดครึ่งเช่นกัน'; }
 function applyHearing(res, g0){
   const dp=res.after.pop-res.before.pop; if(dp<0) G.s.pop=clamp(G.s.pop+Math.ceil(-dp/2));
   for(const k in G.grp){ const dg=G.grp[k]-(g0[k]||0); if(dg>0) G.grp[k]-=Math.floor(dg/2); }
@@ -1493,10 +1493,16 @@ function tripChance(C,cond){ return Math.max(.05,Math.min(.95, tripChance0(C,con
 function tripChance0(C,cond){
   const s=G.s, mfa=G.cab&&G.cab.mfa?G.cab.mfa.sk:3;
   if(C.nb){ const r=G.rel[C.id]??50; return Math.max(.12,Math.min(.9,.22+r/180+s.img/400+s.intl/500+(mfa-3)*.05)); }
-  let p=.25+s.img/250+s.intl/300+(mfa-3)*.04+(G.align===C.bloc?.15:0)-((G.align==='china'&&C.bloc==='us')||(G.align==='us'&&C.bloc==='china')?.12:0)+(cond?.12:0);
+  let p=.25+s.img/250+s.intl/300+(mfa-3)*.04+(G.align===C.bloc?.15:0)-((G.align==='china'&&C.bloc==='us')||(G.align==='us'&&C.bloc==='china')?.12:0)+(cond==='no'?-.1:cond?.12:0);
   if(G.gender==='q' && C.id==='sa') p-=.1;
   return Math.max(.1,Math.min(.92,p));
 }
+/* b257 · เงื่อนไขของประเทศเจ้าบ้านเป็นการตัดสินใจจริง (ผู้เล่นขอ): ต้องเลือกรับหรือไม่รับก่อนออกเดินทาง
+   รับ (true) = โอกาส +12% ได้ผล ×1.5 แต่ผูกพัน 3 ปี: ทำได้ ความเชื่อมั่นโลก +2 และไปครั้งหน้าง่ายขึ้น 10% · ผิดคำ = โทษตามข้อตกลง และไปครั้งหน้ายากขึ้น 20%
+   ไม่รับ ('no') = โอกาส −10% ได้ข้อตกลงครึ่งเดียว ไม่มีข้อผูกพัน · ค่าอื่น (undefined/false) = ประเทศที่ไม่มีเงื่อนไข ค่าฐานเดิม */
+function condMult(c){ return c==='no'?.5:c?1.5:1; }
+function condNow(K){ if(!K) return {ok:true,t:''}; if(K.fn){ const ok=!!K.fn(); return {ok,t:ok?'ตอนนี้ทำได้อยู่':'ตอนนี้ยังไม่ผ่าน'}; } const v=Math.round(G.s[K.k]), ok=K.le!==undefined?v<=K.le:v>=K.ge; return {ok,t:`${STATS[K.k].i} ${STATS[K.k].n}ตอนนี้ ${v} ${K.le!==undefined?`ต้องไม่เกิน ${K.le}`:`ต้องถึง ${K.ge}`}`}; }
+function connAdd(id,v){ G.conn=G.conn||{}; G.conn[id]=Math.max(-.4,Math.min(.4,Math.round(((G.conn[id]||0)+v)*100)/100)); }
 function tripCost(C){ return {pc:8, cash:3+(C&&tense(C)?6:0)+(C?Math.round(blocCool(C.bloc)/6):0)}; }
 function doTrip(gid,cid,cond,di,mod,sec,miniTxt){
   const C=TRIPC.find(x=>x.id===cid), Gl=TRIPG[gid], c=tripCost(C);
@@ -1513,11 +1519,11 @@ function doTrip(gid,cid,cond,di,mod,sec,miniTxt){
       G.flash=`🤝 เยือน${C.n}สำเร็จ ตกลง "${D.n}"${hot?' · ปัญหาที่กำลังร้อนคลี่คลาย ได้ผล ×1.5':''} · ${Object.entries(D.get).map(([k,v])=>STATS[k].i+'+'+Math.round(v*m)).join(' ')} · ความสัมพันธ์ +${D.rel}`;
     } else { relAdd({[cid]:tense(C)?-4:-1}); G.s.img=clamp(G.s.img-1); G.flash=`🤝 เยือน${C.n} แต่ตกลงกันไม่ได้ (โอกาส ${Math.round(pr*100)}%) ${tense(C)?'บรรยากาศยิ่งตึงเครียด ':''}ภาพลักษณ์ −1`; }
   } else {
-    const mult=cond?1.5:1;
+    const mult=condMult(C.cond?cond:0);
     if(ok){ for(const k in Gl.fx) G.s[k]=clamp(G.s[k]+Math.round(Gl.fx[k]*mult)); G.s.intl=clamp(G.s.intl+1);
-      if(cond&&C.cond){ (G.tripConds=G.tripConds||[]).push({c:cid,due:G.year+3,done:false}); }
+      if(cond===true&&C.cond){ (G.tripConds=G.tripConds||[]).push({c:cid,due:G.year+3,done:false}); }
       ach(`เยือน${C.n}สำเร็จ: ${Gl.n}`);
-      G.flash=`✈️ เยือน${C.n}สำเร็จ ได้ข้อตกลงด้าน${Gl.n} ${Object.entries(Gl.fx).map(([k,v])=>STATS[k].i+'+'+Math.round(v*mult)).join(' ')}${cond&&C.cond?` · ต้องทำตามเงื่อนไขภายในปีที่ ${G.year+3}`:''}`;
+      G.flash=`✈️ เยือน${C.n}สำเร็จ ได้ข้อตกลงด้าน${Gl.n} ${Object.entries(Gl.fx).map(([k,v])=>STATS[k].i+'+'+Math.round(v*mult)).join(' ')}${cond==='no'&&C.cond?' · ไม่รับเงื่อนไข จึงได้ข้อตกลงครึ่งเดียว':cond&&C.cond?` · รับปากไว้แล้ว ต้องทำตามเงื่อนไขภายในปีที่ ${G.year+3}`:''}`;
     } else { G.s.img=clamp(G.s.img-1); G.flash=`✈️ เยือน${C.n} แต่กลับมามือเปล่า อีกฝ่ายยังไม่มั่นใจในไทย (โอกาส ${Math.round(pr*100)}%) ภาพลักษณ์ −1 · ลองใหม่ปีหน้าได้`; }
   }
   if(miniTxt) G.flash+=` · ${miniTxt}`; if(AS&&AS.hurt) G.flash=AS.t+' · '+G.flash;
@@ -1529,8 +1535,8 @@ function runTrips(){
   const out=[];
   (G.tripConds||[]).filter(x=>!x.done && G.year>=x.due).forEach(x=>{ const C=TRIPC.find(c=>c.id===x.c), K=C.cond; x.done=true;
     const ok=K.fn?K.fn():K.le!==undefined?G.s[K.k]<=K.le:G.s[K.k]>=K.ge;
-    if(ok){ G.s.intl=clamp(G.s.intl+2); out.push(`✅ ทำตามเงื่อนไขของ${C.n}ครบ ความเชื่อมั่นโลก +2`); }
-    else { for(const k in K.pen) G.s[k]=clamp(G.s[k]+K.pen[k]); out.push(`⚠️ ทำเงื่อนไขของ${C.n}ไม่ได้ ข้อตกลงถูกระงับ ${Object.entries(K.pen).map(([k,v])=>STATS[k].i+v).join(' ')}`); } });
+    if(ok){ G.s.intl=clamp(G.s.intl+2); connAdd(C.id,.1); out.push(`✅ ทำตามที่รับปาก${C.n}ไว้ครบ ความเชื่อมั่นโลก +2 · เจรจาครั้งหน้าง่ายขึ้น 10%`); }
+    else { for(const k in K.pen) G.s[k]=clamp(G.s[k]+K.pen[k]); connAdd(C.id,-.2); out.push(`⚠️ ผิดคำที่รับปาก${C.n}ไว้ ข้อตกลงถูกระงับ ${Object.entries(K.pen).map(([k,v])=>STATS[k].i+v).join(' ')} · เจรจาครั้งหน้ายากขึ้น 20%`); } });
   if(G.year>4 && G.year%4===1){ const t0=G.year-4; if(!(G.trips||[]).some(x=>x.y>=t0&&x.y<G.year)){ G.noTripStreak=(G.noTripStreak||0)+1; const n=G.noTripStreak, d=3*n; G.s.intl=clamp(G.s.intl-d); out.push(`⚠️ สมัยที่แล้วนายกฯ ไม่เคยเยือนต่างประเทศเลย (ติดต่อกัน ${n} สมัย) ต่างชาติมองว่าไทยปิดตัว ความเชื่อมั่นโลก −${d} (×${n})`); } else G.noTripStreak=0; }
   return out;
 }
@@ -1684,7 +1690,7 @@ function tripRisk(C,goal){ let r=.003; if(C.nb&&(G.rel[C.id]??50)<40) r=.03; if(
 function tripMini(C,done){
   const pool=(TMINI[C.id]||[]).concat(GENMINI), M=pool[Math.floor(Math.random()*pool.length)];
   const o=document.createElement('div'); o.className='overlay';
-  o.innerHTML=`<div class="sheet modal pmemo"><div class="pmhead"><span class="pmav">${C.i}</span><div><b>ระหว่างเยือน${C.n}</b><small>เรื่องเล็กๆ ที่อาจช่วยหรือทำให้การเจรจาสะดุด</small></div></div><div class="pmcard"><h2>${esc(M.t)}</h2></div><div class="pmopts">${M.c.map((c,i)=>`<button class="pmo" data-mi="${i}"><span class="pmn">${'กขคงจฉช'[i]}</span>${esc(c.t)}<small>ภาพลักษณ์ ${c.img>0?'+':''}${c.img} · โอกาสเจรจา ${tripModTxt(c.mod||0)}</small></button>`).join('')}</div></div>`;
+  o.innerHTML=`<div class="sheet modal pmemo"><div class="pmhead"><span class="pmav">${C.i}</span><div><b>ระหว่างเยือน${C.n}</b><small>เรื่องเล็กๆ ที่อาจช่วยหรือทำให้การเจรจาสะดุด</small></div></div><div class="pmcard"><h2>${esc(M.t)}</h2></div><div class="pmopts">${M.c.map((c,i)=>`<button class="pmo" data-mi="${i}"><span class="pmn">${'กขคงจฉช'[i]}</span>${esc(c.t)}<span class="ofx">${fxKx('img',c.img||0)}${dirChip('🤝','โอกาสเจรจา',c.mod||0,.05)}</span></button>`).join('')}</div></div>`;
   document.body.appendChild(o);
   o.querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>{ const c=M.c[+b.dataset.mi]; G.s.img=clamp(G.s.img+(c.img||0)); ['intl','eco','law','stab'].forEach(k=>{ if(c[k]) G.s[k]=clamp(G.s[k]+c[k]); }); o.remove(); done(c.mod||0, `${M.t}: ${c.t}`); });
 }
@@ -1761,7 +1767,7 @@ function tripRun(C,goal,baseP,done){
      <div class="itin">${ordered.map((x,k)=>`<span class="${k<i?'done':k===i?'now':''}">${x.free?'🗺️':k<i?'✓':'•'}</span>`).join('<i></i>')}</div>
      <div class="tmood"><span>🤝 โอกาสเจรจา <b>${tripOddsTxt(cur)}</b></span></div>${tnBar(tn)}
      <div class="postcard ${M.free?'free':''}"><div class="stamp">${C.i}</div><h2>${esc(M.t)}</h2></div>
-     <div class="tripopts">${M.c.map((c,k)=>`<button class="topt ${c.tour==='secret'?'sneak':''}" data-mi="${k}"><b>${esc(c.t)}</b>${c.pros||c.cons?`<div class="asmt">${c.pros&&c.pros.length?`<div class="pros">👍 ${c.pros.join(' · ')}</div>`:''}${c.cons&&c.cons.length?`<div class="cons">👎 ${c.cons.join(' · ')}</div>`:''}</div>`:`<small>ภาพลักษณ์ ${c.img>0?'+':''}${c.img||0} · โอกาสเจรจา ${tripModTxt(c.mod||0)}${tnChip(c)}</small>`}</button>`).join('')}</div></div>`;
+     <div class="tripopts">${M.c.map((c,k)=>`<button class="topt ${c.tour==='secret'?'sneak':''}" data-mi="${k}"><b>${esc(c.t)}</b>${c.pros||c.cons?`<div class="asmt">${c.pros&&c.pros.length?`<div class="pros">👍 ${c.pros.join(' · ')}</div>`:''}${c.cons&&c.cons.length?`<div class="cons">👎 ${c.cons.join(' · ')}</div>`:''}</div>`:`<span class="ofx">${fxKx('img',c.img||0)}${dirChip('🤝','โอกาสเจรจา',c.mod||0,.05)}${tnChip(c)}</span>`}</button>`).join('')}</div></div>`;
     o.querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>{ const c=M.c[+b.dataset.mi]; G.s.img=clamp(G.s.img+(c.img||0)); ['intl','eco','law','stab','pop','cash'].forEach(k=>{ if(c[k]) G.s[k]=clamp(G.s[k]+c[k]); }); mod+=c.mod||0; tn=Math.max(0,Math.min(100,tn+Math.round(tnOf(c)*(.7+Math.random()*.6))));
       if(c.tour==='secret'){ sneak=true; G.pc=pcClamp(G.pc+3); relx+=5; mood=1; try{ stressAdd(-8); }catch(e){} }
       else if(c.tour==='open'){ G.s.pop=clamp(G.s.pop-1); relx+=4; mood=1; }
@@ -1868,7 +1874,7 @@ function royalRun(V,done){
      <div class="itin">${steps.map((x,k)=>`<span class="${k<i?'done':k===i?'now':''}">${k<i?'✓':'•'}</span>`).join('<i></i>')}</div>
      <div class="tmood"><span>✨ โอกาสภารกิจราบรื่น <b>${Math.round(cur*100)}%</b></span></div>${tnBar(tn,'ความตึงเครียดในคณะ')}
      <div class="postcard"><div class="stamp">${V.i}</div><h2>${esc(M.t)}</h2></div>
-     <div class="tripopts">${M.c.map((c,k)=>`<button class="topt" data-mi="${k}"><b>${esc(c.t)}</b><small>ราบรื่น ${c.mod>=0?'+':''}${Math.round(c.mod*100)}%${tnChip(c)}${['img','intl','eco','pop','law','stab','cash'].filter(s=>c[s]).map(s=>' · '+STATS[s].i+(c[s]>0?'+':'')+c[s]).join('')}</small></button>`).join('')}</div></div>`;
+     <div class="tripopts">${M.c.map((c,k)=>`<button class="topt" data-mi="${k}"><b>${esc(c.t)}</b><span class="ofx">${c.mod?`<span class="kx ${c.mod>0?'good':'bad'}">✨ ราบรื่น ${c.mod>0?'+':'−'}${Math.abs(Math.round(c.mod*100))}%</span>`:''}${tnChip(c)}${['img','intl','eco','pop','law','stab','cash'].filter(s=>c[s]).map(s=>fxKx(s,c[s])).join('')}</span></button>`).join('')}</div></div>`;
     o.querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>{ const c=M.c[+b.dataset.mi]; ['img','intl','eco','pop','law','stab','cash'].forEach(s=>{ if(c[s]) G.s[s]=clamp(G.s[s]+c[s]); }); mod+=c.mod||0; tn=Math.max(0,Math.min(100,tn+Math.round(tnOf(c)*(.7+Math.random()*.6))));
       lines.push(`📍 ${M.t.replace(/^[^ก-๙A-Za-z]+/,'')}: ${c.t}`); i++;
       if(i<steps.length) return draw();
@@ -2157,7 +2163,7 @@ function asxV(id){ G.lbX=G.lbX||{}; if(G.lbX[id]===undefined) G.lbX[id]=ASX.find
 
 /* ---- สกรอลล์ไปกล่องโดยไม่ให้ซ้อนหลังแถบที่ตรึงไว้ ---- */
 /* stickyOff: ฉบับแรกถูกแทนที่ด้วยฉบับหลัง (ลบใน b150) */
-function scrollToEl(t){ window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-stickyOff(),behavior:'smooth'}); }
+function scrollToEl(t){ window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-stickFor(t),behavior:'smooth'}); }
 
 /* ---- ข้อดีของแต่ละทางเลือก ---- */
 function prosOf(ev,c,i){ const P=[]; const fx=c.fx||{};
@@ -2264,8 +2270,22 @@ function hdCut(){ return Math.min(1.5,(G.hdN||0)*.12); } /* b127: วาระ�
 
 /* ===================== ชุด 22: ความสัมพันธ์ 3 ฝ่าย · ปฏิรูปใหญ่ · เจ้าภาพสมัย 2 · ตอนจบซึ้งๆ ===================== */
 /* ---- แผงความสัมพันธ์ของนายกฯ ---- */
+/* ---- b257 · กลุ่มอำนาจมีผลอะไรกับท่านตอนนี้ ----
+   อ่านจากสูตรเดิมที่ใช้ตัดสินจริงทุกตัว (รัฐประหาร buildTurn · ลาพักร้อน coupF · ปฏิรูปสถาบัน royBonus/royNeedCut · ส.ว. senFactor · รัฐล้มเหลว failMitig) ไม่เพิ่มหรือเปลี่ยนผลใดๆ
+   now = ชิปผลที่เกิดอยู่ · next = ถ้าถึงระดับถัดไปจะได้อะไร · how = อะไรทำให้ขยับ */
+function coupP(mg){ const s=G.s; if(G.milReform) return 0; const b=(s.mil<28||(s.stab<25&&s.mil<50)||(G.pty.mil.h>85&&s.mil<45))?.75:(G.milRoy>=70?.4:0); return Math.min(.9,b+(G.coupHeat||0))*(1-Math.max(0,((mg===undefined?(G.milGov??40):mg)-50)/100))*(1-.6*(G.antiCoup||0))*(G.loyal>=G.year+1?.5:1); }
+function powChip(t,g){ return `<span class="kx${g===undefined?'':g?' good':' bad'}">${t}</span>`; }
+function powFx(){ const mg=Math.round(G.milGov??40), rv=royV(), mr=Math.round(G.milRoy??50), pc=v=>Math.round(v*100), P=coupP(), P0=coupP(50), out={}; const sg=v=>(v>0?'+':'−')+Math.abs(v);
+  { const now=[]; if(G.milReform) now.push(powChip('✅ ปฏิรูปกองทัพแล้ว ไม่มีรัฐประหาร',1)); else { now.push(mg>50?powChip(`🛡️ โอกาสรัฐประหารลดลง ${mg-50}%`,1):powChip('🛡️ ยังไม่ช่วยลดโอกาสรัฐประหาร',0)); if(P>.005) now.push(powChip(`🪖 โอกาสรัฐประหารปีหน้า ~${pc(P)}%${P0-P>.005?` (จาก ${pc(P0)}%)`:''}`,0)); const v=pc((mg-40)/60); if(v) now.push(powChip(`🏖️ เสี่ยงตอนลาพักร้อน ${sg(-v)}%`,v>0)); if(mg>=60) now.push(powChip('🔓 เสนอปฏิรูปกองทัพได้',1),powChip('🏚️ เสี่ยงรัฐล้มเหลวลดลง',1)); if(G.sen&&G.sen.type==='junta'){ const s=pc((mg-40)/120); if(s) now.push(powChip(`🏛️ ส.ว. สนับสนุน ${sg(s)}%`,s>0)); } if(mr>=70) now.push(powChip('⚠️ กองทัพใกล้ชิดสถาบันเกินไป เสี่ยงรัฐประหาร',0)); }
+    out.army={i:'🪖',n:'กองทัพ',v:mg,now,next:G.milReform?'':mg<51?'ถึง 51 เริ่มลดโอกาสรัฐประหาร · ถึง 60 เสนอปฏิรูปกองทัพได้':mg<60?`อีก ${60-mg} ถึง 60: เสนอปฏิรูปกองทัพได้ และลดเสี่ยงรัฐล้มเหลว`:'ยิ่งสูงยิ่งลดโอกาสรัฐประหาร',how:'ค่อยๆ กลับไปที่ 40 ถ้าไม่ดูแลต่อเนื่อง'}; }
+  { const now=[], b=pc(royBonus()), c=royNeedCut(), v=pc((rv-40)/80); if(b) now.push(powChip(`📜 ร่างปฏิรูปสถาบันผ่าน${b>0?'ง่ายขึ้น':'ยากขึ้น'} ${sg(b)}%`,b>0)); if(c) now.push(powChip(`🪖 เกณฑ์ความพร้อมกองทัพลด ${c}`,1)); if(v&&!G.milReform) now.push(powChip(`🏖️ เสี่ยงรัฐประหารตอนลาพักร้อน ${sg(-v)}%`,v>0)); if(rv>=60) now.push(powChip('🔓 กราบบังคมทูลเชิญเสด็จฯ เปิดงานระดับโลกได้',1),powChip('🏚️ เสี่ยงรัฐล้มเหลวลดลง',1)); if(!now.length) now.push(powChip('ยังไม่มีผลเพิ่มหรือลด')); 
+    out.royal={i:'👑',n:'ราชสำนัก',v:rv,now,next:rv<41?'เกิน 40 ร่างปฏิรูปสถาบันเริ่มผ่านง่ายขึ้น · ถึง 60 เชิญเสด็จฯ เปิดงานระดับโลกได้':rv<60?`อีก ${60-rv} ถึง 60: เชิญเสด็จฯ เปิดงานระดับโลกได้ และลดเสี่ยงรัฐล้มเหลว`:'ยิ่งสูงร่างปฏิรูปสถาบันยิ่งผ่านง่าย',how:'เพิ่มจากเข้าเฝ้าฯ ราชพิธีในเทศกาล และภารกิจตามเสด็จ'}; }
+  if(G.sen&&G.sen.type!=='none'){ const s=Math.round(senS()*100), g=pc(senFactor()), ch=pc(senFactor('charter')), t=G.sen.type; out.senate={i:'🏛️',n:'วุฒิสภา',v:s,now:[powChip(`📄 กฎหมายทั่วไปผ่าน ส.ว. ~${g}%`,g>=90),powChip(`📜 แก้รัฐธรรมนูญและปฏิรูปผ่าน ส.ว. ~${ch}%`,ch>=60?true:ch<45?false:undefined)],next:t==='junta'?'ชุดนี้ฟังกองทัพ: กองทัพใกล้ชิดรัฐบาลขึ้น 12 ส.ว. สนับสนุนขึ้น 10%':t==='elected'?'ชุดนี้ฟังประชาชน: ความนิยมขึ้น 15 ส.ว. สนับสนุนขึ้น 10% · นิติธรรมสูงและคอร์รัปชันต่ำช่วยเพิ่ม':'ชุดนี้ฟังมุ้งบ้านใหญ่: มุ้งบ้านใหญ่พอใจขึ้น 20 ส.ว. สนับสนุนขึ้น 10%',how:''}; }
+  return out; }
+/* บอกว่าการกระทำนี้เปลี่ยนอะไรจริง เทียบก่อนกับหลัง */
+function powDiff(a,b){ const L=[]; for(const k in b){ if(!a[k]) continue; const x=Math.round(a[k].v), y=Math.round(b[k].v), T=o=>o.now.map(h=>h.replace(/<[^>]*>/g,'')); if(x===y&&T(a[k]).join()===T(b[k]).join()) continue; const nw=T(b[k]).filter(t=>!T(a[k]).includes(t)); L.push(`${b[k].i} ${b[k].n} ${x} → ${y}${nw.length?': '+nw.join(', '):''}`); } return L; }
 function relAct(k){ const y=G.year, A={press:{pc:2,f:()=>prelAdd(6),t:'📰 พบปะนักข่าวแบบไม่เป็นทางการ ความใกล้ชิดสื่อ +6'},army:{pc:2,f:()=>{ G.milGov=Math.min(100,(G.milGov??40)+5); },t:'🪖 ร่วมงานวันกองทัพไทยและเยี่ยมค่ายทหารชายแดน กองทัพใกล้ชิดรัฐบาล +5'},royal:{pc:2,f:()=>{ G.royNear=Math.min(100,(G.royNear??40)+4); },t:'👑 เข้าเฝ้าฯ ถวายรายงานความคืบหน้าโครงการพัฒนาตามแนวพระราชดำริ ความใกล้ชิดราชสำนัก +4'}}[k];
-  G.relActY=G.relActY||{}; if(G.relActY[k]===y) return; if(G.pc<A.pc){ G.flash=whyPC(A.pc); return; } G.pc-=A.pc; A.f(); G.relActY[k]=y; G.flash=A.t; }
+  G.relActY=G.relActY||{}; if(G.relActY[k]===y) return; if(G.pc<A.pc){ G.flash=whyPC(A.pc); return; } const f0=powFx(); G.pc-=A.pc; A.f(); G.relActY[k]=y; const D=powDiff(f0,powFx()); G.flash=A.t+(D.length?' · '+D.join(' · '):''); }
 
 /* ---- ปฏิรูปใหญ่ 4 เรื่อง + บารมีจากเจ้าภาพสมัย 2 ---- */
 function prestigeB(){ return G.prestige?.2:0; }
@@ -3412,7 +3432,7 @@ function riskSrc(ev,c){ const t=(c&&c.t||'')+' '+(c&&c.h||''); if(c&&c.k==='grey
 function yearTidy76(){ const tb=$app.querySelector('.tabbody'); if(!tb) return;
   // 1) คำแนะนำการเล่นแบบลอย → กล่อง tip ในหน้า
   document.querySelectorAll('.pagetip').forEach(p=>{ const k=p.dataset.k; p.remove(); if(k!==yearTab||tb.querySelector('.tip.ptip')) return; let T={}; try{ T=JSON.parse(localStorage.getItem('pm_pagetip')||'{}'); }catch(e){} if(T[k]) return;
-   tb.insertAdjacentHTML('afterbegin',`<div class="tip ptip">🎮 ${PAGETIP[k]}<button data-ptx="${k}">เข้าใจแล้ว</button></div>`); tb.querySelector('[data-ptx]').onclick=e=>{ T[k]=1; try{ localStorage.setItem('pm_pagetip',JSON.stringify(T)); }catch(x){} e.target.closest('.tip').remove(); }; });
+   tb.insertAdjacentHTML('afterbegin',`<div class="tip ptip">${/^ลองทำ/.test(PAGETIP[k])?"🎮 ":""}${PAGETIP[k]}<button data-ptx="${k}">เข้าใจแล้ว</button></div>`); tb.querySelector('[data-ptx]').onclick=e=>{ T[k]=1; try{ localStorage.setItem('pm_pagetip',JSON.stringify(T)); }catch(x){} e.target.closest('.tip').remove(); }; });
   // 2) กล่อง "ต้องดูในแท็บนี้" ซ้ำกับแฟ้มเลขาพาทำ → เหลือที่แฟ้มเลขาที่เดียว
   if(!G.secDead&&typeof secReady==='function'&&secReady()) tb.querySelectorAll('.todo').forEach(x=>x.remove());
   // 3) สารบัญหมวดซ้ำกับ "ทำได้ตอนนี้"
@@ -3485,7 +3505,7 @@ function secSugFix(o){ if(!o||G.secDead) return; const sh=o.querySelector('.shee
 
 /* ---- 10) เลขาฯ เลื่อนหน้า: หัวข้อหยุดใต้แถบหมวด (รองรับแถบ 2 แถว) ---- */
 function stickyOff(){ let y=0; const h=document.querySelector('.hud'); const t=document.getElementById('ytabs'); [h,t].forEach(e=>{ if(!e) return; const cs=getComputedStyle(e); if(cs.position==='sticky'||cs.position==='fixed'){ const b=e.getBoundingClientRect().bottom; if(b>y) y=b; } }); if(t){ const top=parseFloat(getComputedStyle(t).top)||0; y=Math.max(y,top+t.offsetHeight); } return Math.round(y+10); }
-function scrollUnder(el){ if(!el) return; const y=el.getBoundingClientRect().top+window.scrollY-stickyOff(); window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }
+function scrollUnder(el){ if(!el) return; const y=el.getBoundingClientRect().top+window.scrollY-stickFor(el); window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }
 
 /* ---- 9) หัวข้อที่ข้างในมีปุ่มเดียว: วางปุ่มไว้บนหัวข้อ ไม่ต้องกางดู ---- */
 function sumActFix(){ document.querySelectorAll('#app .tabbody details').forEach(D=>{ const S=D.querySelector(':scope > summary'); if(!S||S.querySelector('.sumact')) return;
@@ -3514,7 +3534,7 @@ function thUnit(s){ return String(s).replace(/(^|[^\d.,])(0\.\d+)\s?ล้าน
 
 /* ---- 3 · 7 · 8) กล่องสอนเล่นทุกแบบ: ป๊อปอัปชี้ที่จุดที่สอน ธีมเดียวกัน หายเมื่อกด "เข้าใจแล้ว" เท่านั้น ---- */
 function tipKey(t){ return t.dataset.tip?'t:'+t.dataset.tip:t.querySelector('[data-ptx]')?'p:'+t.querySelector('[data-ptx]').dataset.ptx:'n:'+(t.textContent||'').slice(0,40); }
-function coachPop(){ if(typeof document==='undefined'||(!_cp&&Notify.bigOn())) return; const tips=[...document.querySelectorAll('.tip[data-tip], .tip.ptip, .newtip')].filter(t=>!t.closest('.coachpop')&&!t.closest('.overlay'));
+function coachPop(){ if(typeof document!=='undefined'&&(!_cp||!document.body.contains(_cp.box))) document.querySelectorAll('.coachpin').forEach(x=>x.classList.remove('coachpin')); if(typeof document==='undefined'||(!_cp&&Notify.bigOn())) return; const tips=[...document.querySelectorAll('.tip[data-tip], .tip.ptip, .newtip')].filter(t=>!t.closest('.coachpop')&&!t.closest('.overlay'));
   if(_cp&&!document.body.contains(_cp.box)) _cp=null;
   if(_cp&&!_cp.box.querySelector('.tip,.newtip')){ _cp.box.remove(); _cp=null; }
   tips.forEach(t=>{ const k=tipKey(t); if(_cp&&_cp.key===k){ _cp.anchor=t.nextElementSibling||t.parentElement; t.remove(); } });
@@ -3523,8 +3543,8 @@ function coachPop(){ if(typeof document==='undefined'||(!_cp&&Notify.bigOn())) r
   if(!_cp&&left.length){ const t=left[0]; const fixed=t.classList.contains('fixedtip'); const anchor=fixed?document.querySelector('.hud'):(t.nextElementSibling||t.parentElement); const box=document.createElement('div'); box.className='coachpop'+(fixed?' fx':''); box.innerHTML='<i class="cparr"></i>'; t.classList.remove('fixedtip'); t.classList.add('coach','ct'); box.appendChild(t); document.body.appendChild(box); _cp={box,anchor,key:tipKey(t)}; try{ coachFix(); }catch(e){} }
   left.forEach(t=>{ if(!_cp||!_cp.box.contains(t)) t.style.display='none'; });
   if(_cp) placeCoach(); }
-function placeCoach(){ if(!_cp) return; const b=_cp.box, a=_cp.anchor; if(!a||!document.body.contains(a)){ return; } const r=a.getBoundingClientRect(); const W=Math.min(360,window.innerWidth-24); b.style.width=W+'px'; const left=Math.max(12,Math.min(window.innerWidth-W-12,r.left+12));
-  if(b.classList.contains('fx')){ b.style.position='fixed'; b.style.top=(r.bottom+10)+'px'; b.style.left=left+'px'; b.classList.add('down'); return; }
+function placeCoach(){ if(!_cp) return; const b=_cp.box, a=_cp.anchor; document.querySelectorAll('.coachpin').forEach(x=>{ if(x!==a) x.classList.remove('coachpin'); }); if(a&&!b.classList.contains('fx')) a.classList.add('coachpin'); if(!a||!document.body.contains(a)){ return; } const r=a.getBoundingClientRect(); const W=Math.min(360,window.innerWidth-24); b.style.width=W+'px'; const left=Math.max(12,Math.min(window.innerWidth-W-12,r.left+12));
+  if(b.classList.contains('fx')){ b.style.position='fixed'; b.querySelector('.cparr').style.left='24px'; b.style.top=(r.bottom+10)+'px'; b.style.left=left+'px'; b.classList.add('down'); return; }
   b.style.position='absolute'; const h=b.offsetHeight; const top=r.top+window.scrollY; const st=(typeof stickyOff==='function'?stickyOff():120)+window.scrollY; let y=top-h-12; let down=false; if(y<st){ y=r.top+window.scrollY+Math.min(r.height,60)+12; down=true; } b.style.top=y+'px'; b.style.left=left+'px'; b.classList.toggle('down',down); b.querySelector('.cparr').style.left=Math.max(16,Math.min(W-28,r.left+24-left))+'px'; }
 function catGrid(grid,CATS,kind){ if(!grid||grid.dataset.cat) return; const cards=[...grid.children].filter(c=>c.classList.contains('mcard')); if(cards.length<6) return; const G2={}; cards.forEach(c=>{ const tt=(c.querySelector('b,h4,strong')||c).textContent; const t=kind==='m'?tt:tt+' '+c.textContent.slice(0,200); const k=(CATS.find(([n,re])=>re.test(t))||CATS[CATS.length-1])[0]; (G2[k]=G2[k]||[]).push(c); }); grid.dataset.cat=1; CATS.forEach(([n])=>{ const L=G2[n]; if(!L||!L.length) return; const h=document.createElement('div'); h.className='catdiv'; h.textContent=`${n} · ${L.length}`; grid.appendChild(h); L.forEach(c=>grid.appendChild(c)); }); }
 function invTidy(){ if(yearTab!=='inv') return; const tb=$app.querySelector('.tabbody'); if(!tb) return;
@@ -3626,7 +3646,7 @@ function tabStd(){ const tb=$app.querySelector('.tabbody'); if(!tb||tb._std) ret
     if(h){ let at=h; while(at.nextElementSibling&&!at.nextElementSibling.classList.contains('tabdiv')) at=at.nextElementSibling; D.forEach(d=>{ at.after(d); at=d; }); }
     else { h=document.createElement('div'); h.className='tabdiv'; h.textContent=n; let last=kids().filter(x=>x.tagName==='DETAILS').pop(); D.forEach(d=>tb.appendChild(d)); D[0].before(h); } });
   // 3b2) แท็บส่วนตัว: รวมกลุ่มเล็กๆ ที่มีหัวข้อเดียว ให้เหลือ 3 กลุ่มชัดเจน
-  if(yearTab==='me'){ const RG=[['🧘 สุขภาพ พักผ่อน และเวลาส่วนตัว',/ความเครียด|ลาพักร้อน|เทศกาลดัง/],['💼 การเงินและจริยธรรม',/กระเป๋าเงิน|ใบเตือนจริยธรรม/],['🤝 คนรอบตัวและขั้วอำนาจ',/เลขาฯ|3 ฝ่ายสำคัญ|ขั้วอำนาจ/]];
+  if(yearTab==='me'){ const RG=[['🧘 สุขภาพ พักผ่อน และเวลาส่วนตัว',/ความเครียด|ลาพักร้อน|เทศกาลดัง/],['💼 การเงินและจริยธรรม',/กระเป๋าเงิน|ใบเตือนจริยธรรม/],['🤝 คนรอบตัวและขั้วอำนาจ',/เลขาฯ|ฝ่ายสำคัญ|ขั้วอำนาจ/]];
     const D=kids().filter(x=>x.tagName==='DETAILS'); if(D.length){ const first=kids().find(x=>x.classList.contains('tabdiv'))||D[0]; const mark=document.createElement('i'); first.before(mark); kids().filter(x=>x.classList.contains('tabdiv')).forEach(x=>x.remove()); let at=mark;
       RG.forEach(([n,re])=>{ const L=D.filter(d=>re.test((d.querySelector('summary')||{}).textContent||'')&&!d._rg); if(!L.length) return; const h=document.createElement('div'); h.className='tabdiv'; h.textContent=n; at.after(h); at=h; L.forEach(d=>{ d._rg=1; at.after(d); at=d; }); });
       D.filter(d=>!d._rg).forEach(d=>{ at.after(d); at=d; }); mark.remove(); } }
@@ -3636,8 +3656,8 @@ function tabStd(){ const tb=$app.querySelector('.tabbody'); if(!tb||tb._std) ret
   put(sb); let hint=tb.querySelector(':scope > p.sechint'); const mn=tb.querySelector(':scope > .moneynote'); if(!hint&&TAB_HINT[yearTab]){ hint=document.createElement('p'); hint.className='sechint'; hint.textContent=TAB_HINT[yearTab]; } put(hint); put(mn);
   const nS=tb.querySelectorAll(':scope > details.sec').length; if(sb){ const sp=sb.querySelector('span'); if(sp) sp.textContent=`${nS} หัวข้อ · แตะหัวข้อเพื่อขยายหรือย่อ`; }
   const T=kids().filter(x=>x.classList.contains('tabdiv')); if(T.length>=2&&!tb.querySelector(':scope > .catnav.tabnav')){ T.forEach(t=>t.id=t.id||('tg_'+Math.random().toString(36).slice(2,8)));
-    const nav=document.createElement('div'); nav.className='catnav tabnav'; nav.innerHTML='<small>ไปที่หมวด</small>'+T.map(t=>{ let n=0, x=t.nextElementSibling; while(x&&!x.classList.contains('tabdiv')){ if(x.tagName==='DETAILS') n++; x=x.nextElementSibling; } return `<button type="button" data-tj="${t.id}">${esc(t.textContent.split('·')[0].trim())}${n?' · '+n:''}</button>`; }).join(''); put(nav);
-    nav.querySelectorAll('[data-tj]').forEach(b=>b.onclick=()=>{ const t=document.getElementById(b.dataset.tj); let x=t.nextElementSibling; while(x&&!x.classList.contains('tabdiv')){ if(x.tagName==='DETAILS') x.open=true; x=x.nextElementSibling; } scrollUnder(t); }); } }
+    const nav=document.createElement('div'); nav.className='catnav tabnav'; nav.innerHTML='<small>ไปที่หมวด</small>'+T.map(t=>{ let n=0, x=t.nextElementSibling; while(x&&!x.classList.contains('tabdiv')){ if(x.tagName==='DETAILS') n++; x=x.nextElementSibling; } return `<button type="button" data-tj="${t.id}">${esc(t.textContent.split('·')[0].trim())}</button>`; }).join(''); put(nav);
+    nav.querySelectorAll('[data-tj]').forEach(b=>b.onclick=()=>{ const t=document.getElementById(b.dataset.tj); let x=t.nextElementSibling; while(x&&!x.classList.contains('tabdiv')){ if(x.tagName==='DETAILS'&&x.querySelector(':scope > summary > .secdot')) x.open=true; x=x.nextElementSibling; } scrollUnder(t); }); } }
 
 /* ===================== ชุด 85 ===================== */
 /* ---- 7) งบกระทรวงปีแรกของทุกสมัย: ค่าเดิมจากรัฐบาลชุดก่อน ไม่นับว่าท่านจัดแล้ว ---- */
@@ -3716,10 +3736,15 @@ const tipRead=()=>{ try{ return JSON.parse(localStorage.getItem('pm_tipln')||'{}
 if(typeof document!=='undefined'&&document.addEventListener) document.addEventListener('toggle',()=>{ try{ tipFloat(); }catch(e){} },true); /* กางหัวข้อไม่ได้เปลี่ยนโครงหน้า จึงต้องฟังเอง */
 /* ทิปทุกชนิดในหน้าปี: ลอยเหนือข้อมูลทีละอัน · กด เข้าใจแล้ว แล้วไม่กลับมาอีก · ไม่ซ้อนกับหน้าต่างอื่นหรือจุดที่เลขาฯ กำลังชี้ */
 function tipFloat(){ if(typeof document==='undefined') return; let B=document.querySelector('.tipfl'); const tb=$app&&$app.querySelector('.tabbody'), busy=!tb||document.querySelector('.overlay')||[...tb.querySelectorAll('.sa-target')].some(e=>{ const r=e.getBoundingClientRect(); return r.height>0&&r.height<160&&r.top>100&&r.top<360; }); if(B&&(!B.firstElementChild||B._tb!==tb)){ B.remove(); B=null; }
-  if(!tb) return; if(B){ if(B.classList.contains('noinfo')!==!!busy) B.classList.toggle('noinfo',!!busy); return; } if(busy) return;
-  const seen=tipRead(), shown=e=>{ const d=e.closest('details'); return (!d||d.open)&&e.parentElement.getClientRects().length>0; }; let t=[...tb.querySelectorAll('.tip.ptip,.tip[data-tip],.newtip')].find(shown), k='';
-  if(!t){ const m=[...tb.querySelectorAll('.tipmk')].find(x=>!seen[tipId(x.dataset.t)]&&x.closest('details[open]')&&shown(x)); if(!m) return; k=tipId(m.dataset.t); t=document.createElement('div'); t.className='newtip'; t.innerHTML=`${esc(m.dataset.t)}<button type="button">เข้าใจแล้ว</button>`; t.querySelector('button').onclick=()=>{ const o=tipRead(); o[k]=1; try{ localStorage.setItem('pm_tipln',JSON.stringify(o)); }catch(e){} t.remove(); }; }
-  B=document.createElement('div'); B.className='tipfl'; B.setAttribute('role','status'); B._tb=tb; t.classList.remove('fixedtip'); t.classList.remove('pinned'); B.appendChild(t); t.hidden=false; document.body.appendChild(B); try{ coachFix(); }catch(e){} }
+  if(!tb) return; if(B){ if(B.classList.contains('noinfo')!==!!busy) { B.classList.toggle('noinfo',!!busy); tipPoint(); } return; } if(busy) return;
+  let at=null; const seen=tipRead(), shown=e=>{ const d=e.closest('details'); return (!d||d.open)&&e.parentElement.getClientRects().length>0; }; let t=[...tb.querySelectorAll('.tip.ptip,.tip[data-tip],.newtip')].find(shown), k='';
+  if(t) at=t.matches('.ptip')?null:t.nextElementSibling;
+  if(!t){ const m=[...tb.querySelectorAll('.tipmk')].find(x=>!seen[tipId(x.dataset.t)]&&x.closest('details[open]')&&shown(x)); if(!m) return; k=tipId(m.dataset.t); at=m.closest('details').querySelector('summary'); t=document.createElement('div'); t.className='newtip'; t.innerHTML=`${esc(m.dataset.t)}<button type="button">เข้าใจแล้ว</button>`; t.querySelector('button').onclick=()=>{ const o=tipRead(); o[k]=1; try{ localStorage.setItem('pm_tipln',JSON.stringify(o)); }catch(e){} t.remove(); }; }
+  B=document.createElement('div'); B.className='tipfl'; B.setAttribute('role','status'); B._tb=tb; t.classList.remove('fixedtip'); t.classList.remove('pinned'); const pg=t.matches('.ptip'); B.appendChild(t); t.hidden=false; document.body.appendChild(B); try{ coachFix(); }catch(e){} B._at=()=>pg?(yearTab==='sum'&&document.querySelector('#app .tabbody .ovsec > summary')||document.querySelector('#ytabs .tab.on')):at; tipPoint(); setTimeout(tipPoint,450); }
+/* b257 · ทิปชี้ไปที่สิ่งที่พูดถึงเสมอ: หน้าสรุปชี้หัวข้อสถานการณ์ · ทิปของแท็บชี้ชื่อแท็บ · ทิปในหัวข้อชี้หัวข้อนั้น */
+function tipPoint(){ const B=document.querySelector('.tipfl'), a=B&&B._at&&B._at(); document.querySelectorAll('.tippin').forEach(x=>{ if(x!==a) x.classList.remove('tippin'); }); if(!B||!a||!a.isConnected) return; const r=a.getBoundingClientRect(), h=B.offsetHeight, bw=B.offsetWidth; if(!r.height||!h) return;
+  /* อยู่ในพิกัดของหน้า จึงเลื่อนไปพร้อมเรื่องที่ชี้ ลอยทับเนื้อหา ไม่ดันเนื้อหา · เลือกข้างครั้งเดียวตอนเปิด */ if(!B.dataset.pin) B.dataset.pin=r.bottom+h+110>innerHeight&&r.top-h>130?'down':'up'; a.classList.add('tippin'); const yt=a.closest('#ytabs'), stuck=!!yt&&getComputedStyle(yt).position==='sticky'&&Math.abs(yt.getBoundingClientRect().top-parseFloat(getComputedStyle(yt).top))<1.5; /* แถบแท็บค้างบนจอแล้ว ป้ายค้างตามโดยไม่สั่น */ B.style.position=stuck?'fixed':''; B.style.top=Math.round((B.dataset.pin==='down'?r.top-h-14:r.bottom+14)+(stuck?0:window.scrollY))+'px'; const x=Math.max(bw/2+8,Math.min(document.documentElement.clientWidth-bw/2-8,r.left+r.width/2)); B.style.left=x+'px'; B.style.setProperty('--ax',Math.max(18,Math.min(bw-18,r.left+Math.min(r.width/2,90)-x+bw/2))+'px'); }
+if(typeof window!=='undefined'&&window.addEventListener){ let q=0; const go=()=>{ if(!q){ q=1; requestAnimationFrame(()=>{ q=0; tipPoint(); }); } }; window.addEventListener('scroll',go,{passive:true,capture:true}); /* รวมแถวแท็บที่เลื่อนแนวนอน */ window.addEventListener('resize',go); { const A=document.getElementById('app'); if(typeof ResizeObserver!=='undefined'&&A) new ResizeObserver(go).observe(A); } if(typeof MutationObserver!=='undefined'&&document.body) new MutationObserver(go).observe(document.body,{childList:true}); }
 
 /* ---- 24) แท็บส่วนตัว: แยกพักสุดสัปดาห์ออกจากความเครียด · เรียง ความเครียด → พักสุดสัปดาห์ → เทศกาล → ลาพักร้อน ---- */
 function meTidy(){ const tb=$app.querySelector('.tabbody'); if(!tb||tb._me) return; tb._me=1; const secs=()=>[...tb.querySelectorAll(':scope > details.sec')]; const by=re=>secs().find(d=>re.test((d.querySelector('summary')||{}).textContent||''));
@@ -3727,7 +3752,7 @@ function meTidy(){ const tb=$app.querySelector('.tabbody'); if(!tb||tb._me) retu
   let wk=null; if(lab){ const parts=[lab]; let x=lab.nextElementSibling; while(x){ parts.push(x); x=x.nextElementSibling; } wk=document.createElement('details'); wk.className='sec'; wk.open=true; const m=lab.textContent.match(/^\s*(\S+)\s*พักสุดสัปดาห์ในไทย\s*\((.*)\)\s*$/); wk.innerHTML=`<summary><h3>🏡 พักสุดสัปดาห์ในไทย</h3></summary>`; const w=document.createElement('div'); w.className='wkbox'; if(m){ lab.textContent='ปีละครั้ง · '+m[2].replace(/^ปีละครั้ง\s*·\s*/,''); lab.className='sechint'; } parts.forEach(p=>w.appendChild(p)); wk.appendChild(w); st.after(wk); }
   let at=wk||st; [by(/เทศกาลดัง/),by(/ลาพักร้อน/)].forEach(d=>{ if(d){ at.after(d); at=d; } });
   const tg=[...tb.querySelectorAll(':scope > .tabdiv')].find(x=>/สุขภาพ/.test(x.textContent)); if(tg) tg.textContent='🌿 สุขภาพ พักผ่อน และเวลาส่วนตัว';
-  const nav=tb.querySelector('.tabnav'); if(nav){ const b=[...nav.querySelectorAll('button')].find(x=>/สุขภาพ/.test(x.textContent)); if(b){ const n=[...(function*(){ let x=tg&&tg.nextElementSibling; while(x&&!x.classList.contains('tabdiv')){ if(x.tagName==='DETAILS') yield x; x=x.nextElementSibling; } })()].length; b.textContent='🌿 สุขภาพ พักผ่อน และเวลาส่วนตัว · '+n; } }
+  const nav=tb.querySelector('.tabnav'); if(nav){ const b=[...nav.querySelectorAll('button')].find(x=>/สุขภาพ/.test(x.textContent)); if(b){ const n=[...(function*(){ let x=tg&&tg.nextElementSibling; while(x&&!x.classList.contains('tabdiv')){ if(x.tagName==='DETAILS') yield x; x=x.nextElementSibling; } })()].length; b.textContent='🌿 สุขภาพ พักผ่อน และเวลาส่วนตัว'; } }
   const sb=tb.querySelector('.secbar span'); if(sb) sb.textContent=`${secs().length} หัวข้อ · แตะหัวข้อเพื่อขยายหรือย่อ`; }
 
 /* ===================== ชุด 92: กล่องที่สีพื้นต่างจากพื้นหลังต้องมีเส้นขอบเสมอ (กันอาการ "ลอย") ===================== */
@@ -4467,7 +4492,7 @@ function saDock(L,back){ if(typeof document==='undefined') return; document.quer
     const it=here?cur:((yearTab==='sum'&&todo.find(x=>x.key===S.pin))||todo.find(x=>x.tab===yearTab)||todo[0]); if(!it) return; const conf=S.dconf===it.key; title=`${it.i||'📌'} ${esc(it.head)}`;
     if(here&&!document.querySelector('.sa-target')&&!saFind(it)){ cls='cur'; head='เลขาฯ หาจุดนี้ไม่เจอค่ะ'; note='<p class="sdnote">ในหน้านี้ไม่มีปุ่มของเรื่องนี้แล้ว อาจจัดการไปแล้ว หรือปีนี้ยังทำไม่ได้</p>'; btns=`<button class="btn ghost" data-sa-dskip="${esc(it.key)}">${conf?'ยืนยันข้าม':'ข้าม'}</button><button class="btn red" data-sa-ok="1">${saReview(it)?'👌 ดูแล้ว':'✓ ทำแล้ว'}</button>`; }
     else if(here){ cls='cur'; const rv=saReview(it), ny=S.notyet===it.key; head=ny?'เลขาฯ ยังเห็นเรื่องนี้ค้างอยู่ค่ะ ถ้าตั้งใจไม่ทำ กดข้ามได้':`กำลังทำ · เหลือ ${n} เรื่อง`; btns=ny?`<button class="btn ghost" data-sa-show="1">📍 พาไปที่ปุ่ม</button><button class="btn red" data-sa-dskip="${esc(it.key)}">${conf?'ยืนยันข้าม':'ข้ามเรื่องนี้'}</button>`:`<button class="btn ghost" data-sa-show="1">📍 พาไปที่ปุ่ม</button><button class="btn ghost" data-sa-dskip="${esc(it.key)}">${conf?'ยืนยันข้าม':'ยังไม่ทำปีนี้'}</button><button class="btn red" data-sa-ok="1">${rv?'👌 ดูแล้ว':'✓ ทำแล้ว'}</button>`; }
-    else { head=`เลขาฯ แนะนำ · เหลือ ${n} เรื่อง`; const go=it.auto?`<button class="btn red" data-sa-auto="${esc(it.key)}">⚡ ${esc(it.auto.lb)}</button>`:it.adv?`<button class="btn red" data-sa-adv="${esc(it.adv)}" data-sa-k="${esc(it.key)}">📂 เปิดแฟ้ม</button>`:it.tab==='sum'&&!it.el?`<button class="btn red" data-sa-ack="${esc(it.key)}">👌 รับทราบ</button>`:`<button class="btn red" data-sa-go="${esc(it.key)}">ไปทำ ›</button>`;
+    else { head=`เลขาฯ แนะนำ · เหลือ ${n} เรื่อง`; const go=it.auto?`<button class="btn red" data-sa-auto="${esc(it.key)}">⚡ ${esc(it.auto.lb)}</button>`:it.adv?`<button class="btn red" data-sa-adv="${esc(it.adv)}" data-sa-k="${esc(it.key)}">📂 เปิดแฟ้ม</button>`:it.tab==='sum'&&!it.el?`<button class="btn red" data-sa-ack="${esc(it.key)}">👌 รับทราบ</button>`:`<button class="btn red" data-sa-go="${esc(it.key)}">📍 พาไปที่ปุ่ม</button>`;
       btns=(it.lv==='know'?'':`<button class="btn ghost" data-sa-dskip="${esc(it.key)}">${conf?'ยืนยันข้าม':'ข้าม'}</button>`)+go; } }
   const lvIt=(cls==='ok')?null:(items.find(x=>x.key===S.cur&&S.st[x.key]==='todo')||(yearTab==='sum'&&todo.find(x=>x.key===S.pin))||todo.find(x=>x.tab===yearTab)||todo[0]); const lv=lvIt&&FLVN[lvIt.lv]?lvIt.lv:''; if(lv) head=`<em class="sdlv">${FLVN[lv][0]} ${FLVN[lv][1].replace(/ ไม่บังคับ$/,'')}</em>${lv==='should'||lv==='rec'?'<span class="sdop" title="ความเห็นเลขาฯ ไม่ใช่ข้อเท็จจริงของระบบ">💬<span class="sdopt"> ความเห็นเลขาฯ</span></span> ':''} ${head}`;
   const d=document.createElement('section'); d.className='secdock '+cls+(lv?' lv-'+lv:''); d.dataset.theme='secretary'; d.setAttribute('role','status'); d.setAttribute('aria-label','เลขาฯ ผู้ช่วย');
@@ -4519,11 +4544,14 @@ function fxWord(v){ const a=Math.abs(v); return a>=8?'มาก':a>=4?'':'เล
 function fxGood(k,v){ return k==='cor'?v<0:v>0; }
 function fxAll(c){ const fx={...(c&&c.fx||{})}; try{ if(typeof anticorOf==='function'&&anticorOf(c)) fx.cor=(fx.cor||0)-2; const o=typeof overOf2==='function'?overOf2(c):null; if(o&&o.sure) fx.cor=(fx.cor||0)+1; }catch(e){} return fx; }
 function fxNum(k,v){ return `${STATS[k].i} ${STATS[k].n} ${v>0?'+':'−'}${Math.round(Math.abs(v)*10)/10}`; }
-function asmtOf(ev,c,i,rel,ver){ const fx=fxAll(c), G1=[], B=[]; for(const k in fx){ if(k==='END'||!STATS[k]||!fx[k]) continue; const v=fx[k], o={k,v,t:fxNum(k,v)}; (fxGood(k,v)?G1:B).push(o); }
+/* b257 · ทุนไม่พอ: ความนิยมและเสถียรภาพที่ต้องเสียแทนทุน รวมเข้าผลของตัวเลือกเป็นค่าเดียว การ์ดจึงไม่บอกทั้งขึ้นและลดพร้อมกัน (สูตรตอนเกิดผลจริงคงเดิม) */
+function pcOver(c){ return G?Math.max(0,costOf(c)-G.pc):0; }
+function asmtOf(ev,c,i,rel,ver){ const fx=fxAll(c), G1=[], B=[], ov=pcOver(c); if(ov){ fx.pop=(fx.pop||0)-Math.ceil(ov/3); fx.stab=(fx.stab||0)-Math.ceil(ov/2); } for(const k in fx){ if(k==='END'||!STATS[k]||!fx[k]) continue; const v=fx[k], o={k,v,t:fxNum(k,v)}; (fxGood(k,v)?G1:B).push(o); }
   B.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)); G1.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
   const lv=ver||rel>=70?2:rel>=50?1:0; let g=G1, b=B.filter(x=>x.k!=='cash'), hid=[];
   if(lv===1){ hid=b.slice(1); b=b.slice(0,1); }
   if(lv===0){ const h=hsh(ev.id+'|'+i); g=G1.filter((x,j)=>j===0||(h>>j)%2===0).slice(0,2); hid=b; b=[]; }
+  if(ov){ const K=['pop','stab'], up=G1.filter(x=>K.includes(x.k)&&!g.includes(x)); g=[...g,...up]; const dn=hid.filter(x=>K.includes(x.k)); b=[...b,...dn]; hid=hid.filter(x=>!dn.includes(x)); }
   const ho=(a,b)=>HUD_ORD.indexOf(a.k)-HUD_ORD.indexOf(b.k); g=g.slice().sort(ho); b=b.slice().sort(ho);
   return {lv,g,b,hid,more:hid.length>0||g.length<G1.length}; }
 /* ความเห็นในทำเนียบ: แต่ละฝ่ายให้น้ำหนักต่างกัน */
@@ -4918,11 +4946,13 @@ function arcRecord(r){ const A=(r.newAch||[]).map(id=>ACHMAP[id]).filter(Boolean
 function govNo(){ if(!G) return 0; if(G.govNo) return G.govNo; const A=arcLoad(); A.seq=Math.max(A.seq||0,A.runs.length)+1; arcSave(A); G.govNo=A.seq; return G.govNo; }
 function eraOf(g){ const sx=GENDERS[g.sx]; let d=''; try{ if(g.at>1e12) d=new Date(g.at).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'}); }catch(e){} return `${g.no?`รัฐบาลที่ ${g.no} · `:''}${sx?sx.i+' ':''}นายกฯ ${g.nm||''}${d?` · เล่นเมื่อ ${d}`:g.y?` · พ.ศ. ${g.y}`:''}`; }
 function scrollShow(el,flash){ if(!el||typeof window==='undefined') return; el=visTwin(el); let p=el.parentElement; while(p){ if(p.tagName==='DETAILS'&&!p.open){ p.open=true; p.dispatchEvent(new Event('toggle')); } p=p.parentElement; }
-  setTimeout(()=>{ const top=stickyOff()+8; const low=[...document.querySelectorAll('.cta,.secdock')].filter(x=>x.offsetParent).reduce((a,x)=>a+x.offsetHeight+8,0); const avail=window.innerHeight-top-low-8;
-    const box=(el.matches(SHOWBOX)?el:el.parentElement&&el.parentElement.closest(SHOWBOX))||el.closest('details.sec')||el, br=box.getBoundingClientRect(), er=el.getBoundingClientRect();
-    let y=br.top+window.scrollY-top; if(er.bottom-br.top>avail) y=er.top+window.scrollY-top-Math.max(0,avail-er.height-8);
-    y=Math.max(0,y); const far=Math.abs(y-window.scrollY)>window.innerHeight*2; if(far) window.scrollTo({top:y-Math.sign(y-window.scrollY)*window.innerHeight*.5,behavior:'auto'}); /* b160 ระยะไกล: กระโดดใกล้ๆ ก่อน แล้วค่อยเลื่อนช่วงสั้น */
-    window.scrollTo({top:y,behavior:typeof Motion!=='undefined'&&Motion.reduced()?'auto':'smooth'}); if(flash){ el.classList.add('sa-pulse'); setTimeout(()=>el.classList.remove('sa-pulse'),2200); } },60); }
+  /* b257 · ปุ่มที่ต้องกดมาอยู่เหนือแถบเลขาฯ พอดี การ์ดของปุ่มจึงอยู่เหนือขึ้นไปให้อ่านครบ · ถ้าเป้าเป็นการ์ดหรือหัวข้อสูงกว่าที่ว่าง ให้เห็นหัวของมันก่อน
+     แถบบนและหัวข้อย่อตัวระหว่างเลื่อน จึงวัดซ้ำหลังหยุดแล้วขยับให้พอดี เว้นแต่ผู้เล่นเริ่มเลื่อนเอง */
+  const goal=()=>{ const H=window.innerHeight, top=stickyOff()+8, B=[...document.querySelectorAll('#app .cta,#app .secdock,#app #oppnext')].filter(x=>getComputedStyle(x).position==='fixed'||x.offsetParent), low=B.filter(x=>x.matches('.cta,.secdock')).reduce((a,x)=>a+x.offsetHeight+8,0), edge=Math.min(H-low,...B.map(x=>x.getBoundingClientRect().top).filter(t=>t>H*.4))-20, r=el.getBoundingClientRect();
+    return Math.max(0,Math.min(document.documentElement.scrollHeight-H,Math.round(window.scrollY+(el.matches('button,.btn')||r.height<=edge-top?r.bottom-edge:r.top-top)))); };
+  const beh=typeof Motion!=='undefined'&&Motion.reduced()?'auto':'smooth'; let hands=0; const own=()=>{ hands=1; }; ['wheel','touchstart','keydown'].forEach(e=>window.addEventListener(e,own,{passive:true,once:true}));
+  setTimeout(()=>{ const y=goal(); if(Math.abs(y-window.scrollY)>window.innerHeight*2) window.scrollTo({top:y-Math.sign(y-window.scrollY)*window.innerHeight*.5,behavior:'auto'}); /* b160 ระยะไกล: กระโดดใกล้ๆ ก่อน แล้วค่อยเลื่อนช่วงสั้น */ window.scrollTo({top:y,behavior:beh}); if(flash){ el.classList.add('sa-pulse'); setTimeout(()=>el.classList.remove('sa-pulse'),2200); } },60);
+  [650,1050,1800].forEach(t=>setTimeout(()=>{ if(hands||!el.isConnected||document.querySelector('.overlay')) return; const y=goal(); if(Math.abs(y-window.scrollY)>5) window.scrollTo({top:y,behavior:beh}); },t)); }
 /* ปุ่มจริงถูกซ่อน (มีปุ่มแทนที่มองเห็น เช่น "จัดงบทุกกระทรวง"): ชี้ไปที่ปุ่มที่มองเห็น */
 function visTwin(el){ if(!el||el.offsetParent||typeof document==='undefined') return el; const lab=String(el.textContent||'').replace(/\(.*$/,'').replace(/\s+/g,' ').trim().slice(0,14); if(lab.length<4) return el; return [...document.querySelectorAll('#app button,#app .btn')].find(b=>b!==el&&b.offsetParent&&b.textContent.replace(/\s+/g,' ').includes(lab))||el; }
 function saClass(it){ const el=String(it.el||''), pr=+it.pr||0, s=G.s||{};
@@ -5060,7 +5090,7 @@ function startTidy(){ const sh=$app&&$app.querySelector(':scope > .sheet'); if(!
 /* b180 · ประชาพิจารณ์มีความหมาย: บอกชัดว่าตัวเลือกที่แตะอยู่จะลดผลเสียอะไรได้เท่าไร · ถ้าไม่มีผลเสียให้ลด ปุ่มปิดไว้ (#21) */
 /* b232 · จำความตั้งใจของผู้เล่น (_want): เปลี่ยนไปการ์ดที่ไม่มีผลเสียให้ลด จะพักเครื่องหมายไว้ พอกลับมาการ์ดที่ช่วยได้จะติ๊กคืนให้เอง · นับผลเสียตอนพลาด (ff) ด้วย เพราะ applyHearing ลดจากผลจริง */
 function hearGain(c){ const L=[], one=(fx,tag)=>{ const p=(fx||{}).pop||0; if(p<0) L.push(`❤️ ${tag}ความนิยม −${-p} เหลือ −${Math.floor(-p/2)}`); }; one(c.fx,''); if(c.p!==undefined) one(c.ff,'ถ้าพลาด ');
-  const g=Object.entries(c.grp||{}).filter(([,v])=>v>0); if(g.length) L.push(`กลุ่มที่ไม่พอใจ (${g.map(([k])=>(GR[k]||{}).icon||'').join('')}) โกรธน้อยลงครึ่งหนึ่ง`); return L; }
+  const g=Object.entries(c.grp||{}).filter(([,v])=>v>0); if(g.length) L.push(`${g.map(([k])=>(GR[k]||{}).icon||'').join('')} กลุ่มที่ไม่พอใจ โกรธน้อยลงครึ่งหนึ่ง`); return L; }
 function hearSync(){ try{ const hb=document.getElementById('hearb'); if(!hb) return; const ev=G.turnEvents&&G.turnEvents[evIndex], pk=document.querySelector('#app .ch.picked[data-i]'); let sm=hb.querySelector('small'); if(!sm){ hb.insertAdjacentHTML('beforeend','<small></small>'); sm=hb.querySelector('small'); }
   if(!hb._hw){ hb._hw=1; hb._want=hb.classList.contains('on'); hb.addEventListener('click',()=>{ if(!hb._sync) hb._want=hb.classList.contains('on'); }); }
   const flip=on=>{ if(hb.classList.contains('on')===on) return; hb._sync=1; try{ hb.click(); }finally{ hb._sync=0; } };
@@ -5416,12 +5446,12 @@ function oppSecDock(){ if(typeof document==='undefined'||!$app||G.secDead) retur
   else { const here=it.tab===oppTab, tgt=here&&it.sel?$app.querySelector(it.sel):null, Lv=FLVN[it.lv]||['💡','แนะนำ'];
     d.className='secdock lv-'+it.lv+(here?' cur':'');
     const note=[!here?`อยู่ในแท็บ ${OPP_TABN[it.tab]}`:'',it.why].filter(Boolean).join(' · ');
-    const btns=`<button class="btn ghost" data-osa-skip="${it.key}">${it.ack?'👌 รับทราบ':'ยังไม่ทำปีนี้'}</button>`+(!here?`<button class="btn red" data-osa-go="${it.key}">ไปทำ ›</button>`:tgt&&!it.ack?`<button class="btn red" data-osa-show="${it.key}">📍 พาไปที่ปุ่ม</button>`:'');
+    const btns=`<button class="btn ghost" data-osa-skip="${it.key}">${it.ack?'👌 รับทราบ':'ยังไม่ทำปีนี้'}</button>`+(!here?`<button class="btn red" data-osa-go="${it.key}">📍 พาไปที่ปุ่ม</button>`:tgt&&!it.ack?`<button class="btn red" data-osa-show="${it.key}">📍 พาไปที่ปุ่ม</button>`:'');
     d.innerHTML=hd(`<em class="sdlv">${Lv[0]} ${Lv[1].replace(/ ไม่บังคับ$/,'')}</em> เลขาฯ พรรค · เหลือ ${todo.length} เรื่อง`)+`<b class="sdt">${esc(it.t)}</b>${note?`<p class="sdnote">${esc(note)}</p>`:''}${btns?`<div class="sdb">${btns}</div>`:''}`;
     if(tgt&&S.cur===it.key){ tgt.classList.add('sa-target'); tgt.dataset.satag='👇 '+secN()+': กดที่นี่'; } }
   const nx=$app.querySelector('#oppnext'); if(nx){ nx.before(d); const sh=nx.closest('.sheet'); if(sh) sh.style.setProperty('--cta-h',nx.offsetHeight+'px'); } else $app.querySelector('.sheet')?.append(d); }
 function oppSaShow(k){ const S=oppSaState(), it=oppSaItems().find(x=>x.key===k); if(!it) return renderOpp(); S.cur=k; oppTab=it.tab; renderOpp();
-  const t=it.sel&&$app.querySelector(it.sel); if(t){ t.classList.add('sa-target'); t.dataset.satag='👇 '+secN()+': กดที่นี่'; try{ t.scrollIntoView({block:'center',behavior:(typeof Motion!=='undefined'&&Motion.reduced&&Motion.reduced())?'auto':'smooth'}); }catch(e){} } else window.scrollTo({top:0}); }
+  const t=it.sel&&$app.querySelector(it.sel); if(t){ t.classList.add('sa-target'); t.dataset.satag='👇 '+secN()+': กดที่นี่'; scrollShow(t,true); } else window.scrollTo({top:0}); }
 function oppFitCi(i){ return OPP_FITX[i]??OPP_FIT[OPP_LOCAL[i][1]]; }
 function oppFx(i,ci){ const B=OPP_OFX[ci], fit=oppFitCi(i)===ci, m=fit?OPP_FITM:1, n=ci===2?(((G.opp||{}).xpN||{})[G.year]||0):0, tire=ci===2?Math.max(.4,1-.2*n):1;
   const F=[B[0],B[1],Math.round(B[2]*m*10)/10,Math.round(B[3]*m*tire*100)/100,ci===2?Math.max(1,Math.round(B[4]*tire)):B[4]]; F.fit=fit; F.tire=n; F.gov=ci===2?-.3:0; return F; }
@@ -5461,12 +5491,14 @@ function saIntroGov5(){ if(!document.getElementById('ytabs')||G.saIntroG5) retur
   o.innerHTML=`<div class="sheet modal saintro" role="dialog" aria-labelledby="sai5h"><div class="memo-head"><div><small>เลขาฯ ผู้ช่วยสะสางงาน · จากฝ่ายค้านสู่ทำเนียบ</small><h2 id="sai5h">${S.i} ${esc(sx('งานรัฐบาลต่างจากฝ่ายค้าน{k} {me}ช่วยแบบนี้'))}</h2></div></div>
    <ul class="saiul saisteps"><li><span aria-hidden="true">📋</span><div><b>สรุปงานต้นปี</b><small>${esc(sx('ตั้ง ครม. จัดงบ นโยบายที่สัญญาไว้ เรียงให้ว่าเรื่องไหนต้องทำก่อนเปิดแฟ้มวาระ'))}</small></div></li>
    <li><span aria-hidden="true">🏛️</span><div><b>มรดกรัฐบาลก่อน</b><small>${esc(sx('เรื่องค้างจากรัฐบาลก่อนจะเป็นวาระแรกของปีนี้'))}</small></div></li>
-   <li><span aria-hidden="true">📍</span><div><b>พาไปที่ปุ่ม · ทำแทนในปุ่มเดียว</b><small>${esc(sx('แตะ "ไปทำ" แล้ว{me}พาไปถึงปุ่ม บางเรื่อง{me}จัดการให้ ท่านแค่อนุมัติ'))}</small></div></li></ul>
+   <li><span aria-hidden="true">📍</span><div><b>พาไปที่ปุ่ม · ทำแทนในปุ่มเดียว</b><small>${esc(sx('แตะ "พาไปที่ปุ่ม" แล้ว{me}พาไปถึงปุ่ม บางเรื่อง{me}จัดการให้ ท่านแค่อนุมัติ'))}</small></div></li></ul>
    <p class="saikey"><b>สีกรอบเลขาฯ ด้านล่างจอ</b> 🔴 ต้องทำ · 🟠 ควรทำ · 🔵 ควรรู้</p>
    <button class="btn red u-w100" data-k="ok">เข้าใจแล้ว</button></div>`;
   document.body.appendChild(o); o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>o.remove()); }
 /* โอกาสเจรจา: ไม่บอกตัวเลขตรงๆ ให้ผู้เล่นตัดสินจากสถานการณ์ */
 function tripOddsTxt(p){ return p>=.85?'สูงมาก':p>=.65?'สูง':p>=.45?'ปานกลาง':p>=.25?'ต่ำ':'ต่ำมาก'; }
+/* ชิปทิศทางของค่าที่ไม่ได้อยู่บนแถบด้านบน (โอกาสเจรจา ความตึงในห้อง) หน้าตาเดียวกับชิปผลอื่น */
+function dirChip(ic,n,v,big,inv){ if(!v) return ''; const up=v>0; return `<span class="kx ${up===!inv?'good':'bad'}" title="${n}"><span class="ki">${ic}</span><span class="kn">${n}</span>${kvHtml(up,Math.abs(v)>=big?3:1)}</span>`; }
 function tripModTxt(m){ return m>=.05?' ↑↑ เพิ่มมาก':m>0?' ↑ เพิ่มเล็กน้อย':m<=-.05?' ↓↓ ลดมาก':m<0?' ↓ ลดเล็กน้อย':' → ไม่เปลี่ยน'; }
 
 /* ================= b203 ================= */
@@ -5477,7 +5509,16 @@ function saAutoTick(){ try{ if(!_saPend) return; const S=saState(); const k=_saP
 function saFindQuiet(it){ let el=null; try{ if(it.el) el=document.querySelector('#app .tabbody '+it.el); }catch(e){} if(!el&&it.sec){ const sm=[...document.querySelectorAll('#app .tabbody details.sec > summary')].find(x=>x.textContent.trim().startsWith(it.sec)); if(sm) el=sm; } return el; }
 function secDots(){ try{ if(typeof document==='undefined'||!document.getElementById('ytabs')) return; document.querySelectorAll('#app .secdot').forEach(x=>x.remove()); const S=saState(); const L=saItems().filter(x=>S.st[x.key]==='todo'&&(x.tab===yearTab||(x.tab==='intl'&&yearTab==='gov')));
   const cnt=new Map(); L.forEach(it=>{ const el=saFindQuiet(it); const d=el&&el.closest('details.sec'); const sm=d&&d.querySelector(':scope > summary'); if(sm) cnt.set(sm,(cnt.get(sm)||0)+1); });
-  cnt.forEach((n,sm)=>{ sm.insertAdjacentHTML('beforeend',`<i class="secdot" aria-label="เรื่องที่ต้องสะสาง ${n} เรื่อง">${n}</i>`); }); }catch(e){} }
+  cnt.forEach((n,sm)=>{ sm.insertAdjacentHTML('beforeend',`<i class="secdot" aria-label="เรื่องที่ต้องสะสาง ${n} เรื่อง">${n}</i>`); });  }catch(e){} }
+/* เกียรติยศ: แถบหมวดอยู่เหนือหัวข้อใหญ่อันแรกเหมือนทุกแท็บ จึงค้างเรียงลำดับเดียวกัน และพาไปได้ทุกหัวข้อใหญ่ */
+function honTop(){ if(yearTab!=='hon') return; const tb=document.querySelector('#app .tabbody'), nav=tb&&tb.querySelector(':scope > .catnav.tabnav'), W=tb&&tb.querySelector('.honlist'); if(!nav||!W) return; const T=[...tb.querySelectorAll(':scope > .tabdiv')]; if(!T.length) return; nav.querySelectorAll('.hjt').forEach(x=>x.remove());
+  const row=nav.querySelector('.hsrow')||nav, at=row.querySelector('button'); T.filter(t=>t.nextElementSibling!==W&&!/ความสำเร็จ/.test(t.textContent)).forEach((t,i)=>{ t.id=t.id||'hjt_'+i; const b=document.createElement('button'); b.type='button'; b.className='hjt'; b.dataset.hj=t.id; b.textContent=t.textContent.trim().replace(/ของรัฐบาลนี้.*$/,''); row.insertBefore(b,at); }); T[0].before(nav); catSticky(); }
+/* b257 · จัดการได้ครบโดยไม่ต้องเปิดเลขาฯ: เลขแดงเดียวกันตามไปทุกชั้น (แท็บ → ปุ่มหมวด → หัวข้อ) ปุ่มเปิดแฟ้มเตือนว่ายังมีเรื่องเหลือ (ไม่บอกตัวเลข เพราะจะสับสนกับจำนวนวาระ) และการ์ดที่เพิ่งครบเงื่อนไขปีนี้มีป้ายบอก
+   ปุ่มหมวดเปิดเฉพาะหัวข้อที่มีเลขแดง ไม่กางทั้งหมวดพร้อมกัน */
+function jobMarks(){ const tb=document.querySelector('#app .tabbody'); if(!tb) return;
+  tb.querySelectorAll('.catnav [data-tj],.catnav [data-hj]').forEach(b=>{ const o=b.querySelector('.secdot'); if(o) o.remove(); let n=0, x=document.getElementById(b.dataset.tj||b.dataset.hj); if(!x||!b.dataset.tj) return; x=x.nextElementSibling; while(x&&!x.classList.contains('tabdiv')){ x.querySelectorAll('summary > .secdot').forEach(d=>n+=+d.textContent||0); x=x.nextElementSibling; } if(n) b.insertAdjacentHTML('beforeend',`<i class="secdot" aria-label="ควรดู ${n} เรื่อง">${n}</i>`); });
+  const nx=document.getElementById('nx'), I=[...document.querySelectorAll('#ytabs .tab i')].map(i=>+i.textContent||0).filter(Boolean); if(nx&&/เปิดแฟ้มวาระ/.test(nx.textContent)){ const o=nx.querySelector('.nxleft'); if(o) o.remove(); if(I.length) nx.insertAdjacentHTML('beforeend',`<small class="nxleft">ยังมีเรื่องควรดูในแท็บที่มีเลขแดง</small>`); const sh=nx.closest('.sheet'); if(sh) sh.style.setProperty('--cta-h',nx.offsetHeight+'px'); }
+  /* การ์ดที่ปีก่อนยังทำไม่ได้ แล้วปีนี้ครบเงื่อนไข */ const M=G.mkL=G.mkL||{}; tb.querySelectorAll('.mcard[data-mk]').forEach(c=>{ const k=c.dataset.mk; if(c.matches('.locked')){ M[k]=0; return; } if(M[k]===undefined) return; if(M[k]===0) M[k]=G.year; if(M[k]!==G.year){ delete M[k]; return; } const s=c.querySelector('.mhead small'); if(s&&!c.querySelector('.mknew')) s.insertAdjacentHTML('afterbegin','<span class="tag mknew">🆕 ครบเงื่อนไขแล้ว</span> '); }); }
 /* b206: ระหว่างพิจารณาวาระ (รัฐบาล) ไม่มีทางออกไปหน้าปีงบประมาณจนกว่าจะพิจารณาครบ · ฝ่ายค้านใช้ O.phase='field' กันไว้อยู่แล้ว */
 function agLocked(){ try{ return typeof document!=='undefined'&&!!G&&!G.over&&!G.oppMode&&!G.elecMode&&!G.preElection&&G._agOn===G.year&&Array.isArray(G.turnEvents)&&evIndex<G.turnEvents.length; }catch(e){ return false; } }
 /* หมวดหมู่ในแท็บติดใต้แถบแท็บ · ตัดปุ่มขยาย/ย่อทั้งหมด */
@@ -5486,7 +5527,7 @@ function catSticky(){ const c=document.querySelector('#app .tabbody > .catnav.ta
 function honNav(){ if(yearTab!=='hon') return; const tb=document.querySelector('#app .tabbody'); if(!tb) return; const hf=tb.querySelector('.hfilter'), W=tb.querySelector('.honlist'); if(!W) return; W.querySelectorAll('[hidden]').forEach(x=>x.hidden=false); W.dataset.hfon='all';
   const D=[...W.querySelectorAll('details')]; if(!D.length) return; D.forEach((d,i)=>{ d.id='hj_'+i; });
   const nav=document.createElement('div'); nav.className='catnav tabnav catrow'; nav.innerHTML='<small>ไปที่หมวด</small>'+D.map((d,i)=>{ const sm=d.querySelector('summary'); let t=(sm?sm.textContent:'').trim(); const e0=[...t][0]||''; const ix=e0?t.indexOf(e0,e0.length):-1; if(ix>0) t=t.slice(0,ix); t=t.replace(/\s+\d+\/\d+.*$/,'').replace(/🎖️.*$/,'').replace(/\s+/g,' ').trim().slice(0,28); return `<button type="button" data-hj="hj_${i}">${esc(t)}</button>`; }).join('');
-  if(hf) hf.replaceWith(nav); else W.before(nav); if(!tb.querySelector(':scope > .catnav.tabnav')){ tb.insertBefore(nav,tb.firstChild); } catSticky(); }
+  if(hf) hf.remove(); W.before(nav); catSticky(); }
 function toonPick(Y,L){ try{ const prev=G.ys&&G.ys.y===Y?G.ys.s:null; const D={}; Object.keys(STATS).concat(['img']).forEach(k=>D[k]=prev?Math.round((G.s[k]||0)-(prev[k]||0)):0);
   const T=L.map(l=>`${l.ev||''} ${l.ch||''}`).join(' · '); const K={}; L.forEach(l=>{ K[l.k]=(K[l.k]||0)+1; });
   const X={D,K,has:re=>re.test(T),broken:L.some(l=>l.ok===false&&/สัญญา/.test(l.ev)),ph:(G.pahee||[]).filter(p=>p.y===Y).length,vac:(G.vacs||G.vacLog||[]).some&&((G.vacs||G.vacLog||[]).some(v=>v&&(v.y===Y||v.year===Y)))};
@@ -5511,10 +5552,18 @@ function histReg(){ Object.entries(HISTX).forEach(([id,[k,t]])=>{ if(TERMS[k]&&!
 
 /* ป๊อปอัปเสนอเรื่องอื่น (ประมูลงานระดับโลก ชวนเป็นประธานงาน) ไม่เด้งแทรกระหว่างที่เลขาฯ กำลังพาทำ หรือระหว่างอยู่ในแท็บอื่น */
 function saBusy(){ try{ const S=G&&G.sa; return !!(S&&S.cur&&S.st&&S.st[S.cur]==='todo'); }catch(e){ return false; } }
-/* หัวข้อใหญ่ค้างบนจอ: ถ้าหัวข้อย่อยที่กำลังแสดงรายการค้างอยู่แล้ว ซ่อนหัวข้อใหญ่ใต้มัน (แสดงหัวข้อล่าสุดอันเดียว) */
-function tdgStuck(){ const tb=$app&&$app.querySelector('.tabbody'); if(!tb) return; const cs=getComputedStyle(document.documentElement); const top=(parseFloat(cs.getPropertyValue('--ytb'))||150)+(parseFloat(cs.getPropertyValue('--catnh'))||0)+2;
-  const sm=[...tb.querySelectorAll(':scope > details.sec[open] > summary')].some(x=>{ const r=x.getBoundingClientRect(), d=x.parentElement.getBoundingClientRect(); return r.top<=top&&d.bottom>r.bottom+4; });
-  tb.querySelectorAll(':scope > .tabdiv').forEach(t=>t.classList.toggle('tdunder',sm&&t.getBoundingClientRect().top<=top)); }
+/* b257 · หัวข้อค้างบนจอเป็นลำดับเดียวกันทุกแท็บ: แถบบน → แท็บ → ไปที่หมวด → หัวข้อใหญ่ → หัวข้อย่อย (ต่อท้ายด้วยหมวดในหัวข้อนั้น)
+   ตอนค้าง หัวข้อย่อเหลือบรรทัดเดียว ส่วนสูงที่หายไปคืนเป็นระยะท้าย เนื้อหาจึงไม่กระโดด */
+const STKSUM='#app .tabbody > details[open] > summary,#app .tabbody > .honlist > details[open] > summary';
+function stkBase(){ const cs=getComputedStyle(document.documentElement); return (parseFloat(cs.getPropertyValue('--ytb'))||150)+(parseFloat(cs.getPropertyValue('--catnh'))||0); }
+function stkMaj(){ return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--majh'))||0; }
+/* ระยะที่ต้องเว้นด้านบนเมื่อพาไปที่หัวข้อหนึ่ง: หัวข้อใหญ่อยู่ใต้แถบหมวด หัวข้อย่อยอยู่ใต้หัวข้อใหญ่ */
+function stickFor(el){ if(el&&el.matches&&el.matches('#app .tabbody .tabdiv')) return stkBase(); if(el&&el.matches&&el.matches('#app .tabbody > details,#app .tabbody > .honlist > details')) return stkBase()+stkMaj(); return stickyOff(); }
+function stkSet(e,on){ if(on===e.classList.contains('stk')) return; if(on){ const h=e.offsetHeight; e.classList.add('stk'); e.style.setProperty('--mb',(h-e.offsetHeight)+'px'); } else { e.classList.remove('stk'); e.style.removeProperty('--mb'); const h=e.querySelector('h3'); if(h) delete h.dataset.sub; } }
+function tdgStuck(){ const tb=$app&&$app.querySelector('.tabbody'); if(!tb) return; catSticky(); const cn=tb.querySelector(':scope > .catnav.tabnav'), yb=document.querySelector('#app .ytwrap'); if(cn&&yb) cn.classList.toggle('stkn',cn.getBoundingClientRect().top<=yb.getBoundingClientRect().bottom+1); const base=stkBase(), J=[...tb.querySelectorAll('.tabdiv')].filter(x=>x.offsetHeight);
+  J.forEach(t=>{ let n=t.nextElementSibling; while(n&&!n.offsetHeight) n=n.nextElementSibling; if(!n) return; const nt=n.getBoundingClientRect().top; if(!t.classList.contains('stk')) { const r=t.getBoundingClientRect(); if(r.top>base+1||t._gap===undefined) t._gap=Math.max(r.height,nt-r.top<r.height*3?nt-r.top:r.height); } stkSet(t,nt-t._gap<base-1); });
+  const st=J.find(t=>t.classList.contains('stk')); if(st) document.documentElement.style.setProperty('--majh',st.offsetHeight+'px'); const mh=J.length?stkMaj():0;
+  document.querySelectorAll(STKSUM).forEach(s=>{ const d=s.parentElement, r=d.getBoundingClientRect(); stkSet(s,r.top<base+mh-1); if(!s.classList.contains('stk')) return; const y=base+mh+s.offsetHeight+4; const c=[...d.querySelectorAll('.catdiv,.dlabel')].filter(x=>x.offsetHeight&&x.getBoundingClientRect().top<y).pop(); const v=c?c.textContent.trim().replace(/\s*·\s*\d+.*$/,'').replace(/\s*\(.*$/,''):''; const h=s.querySelector('h3'); if(h){ if(v) h.dataset.sub='› '+v; else delete h.dataset.sub; } }); }
 /* แท็บงบ: "ใช้งบเดิมต่อ" อยู่กล่องเดียวกับ "จัดงบทุกกระทรวง" เพราะเป็นการตัดสินใจเรื่องเดียวกัน */
 function budPair(){ if(yearTab!=='bud') return; const tb=$app.querySelector('.tabbody'), src=tb&&tb.querySelector('[data-budall]'), D=src&&src.closest('details'), ba=(D&&D.querySelector('.sumactrow'))||src; const f=tb&&[...tb.querySelectorAll('.fybox.remind')].find(x=>x.querySelector('[data-budkeep],[data-budkeep2]'));
    if(ba&&f&&!f.contains(ba)){ ba.before(f); const k=f.querySelector('[data-budkeep],[data-budkeep2]'); const kw=(k.parentElement&&k.parentElement!==f)?k.parentElement:k; kw.before(ba); f.classList.add('budpair'); } }
