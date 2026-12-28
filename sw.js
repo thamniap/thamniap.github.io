@@ -1,4 +1,4 @@
-const C="thamniap-b2491000", F=["./", "manifest.webmanifest", "icons/icon-192.png", "css/game.css?v=b2491000", "js/data.js?v=b2491000", "js/state.js?v=b2491000", "js/engine.js?v=b2491000", "js/ui.js?v=b2491000", "js/main.js?v=b2491000", "js/save.js?v=b2491000"];
+const C="thamniap-b2501200", F=["./", "manifest.webmanifest", "icons/icon-192.png", "css/game.css?v=b2501200", "js/data.js?v=b2501200", "js/state.js?v=b2501200", "js/engine.js?v=b2501200", "js/ui.js?v=b2501200", "js/main.js?v=b2501200", "js/save.js?v=b2501200"];
 /* ออนไลน์ใช้ตัวใหม่เสมอ ออฟไลน์ใช้ชุดที่เก็บไว้ */
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(L=>Promise.all(L.filter(k=>k.startsWith('thamniap-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
