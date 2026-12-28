@@ -2046,7 +2046,7 @@ function hookTripCfm(ev){ const cfm=$app.querySelector('#cfm'); if(!cfm||cfm._th
   cfm.addEventListener('click',e=>{ const sel=$app.querySelector('.ch.picked'); if(!sel) return; const C=ev.c[+sel.dataset.i]; if(!C||!C.trip||C._went||C.trip.rev) return;
     e.stopImmediatePropagation(); e.preventDefault(); const TC=TRIPC.find(x=>x.id===C.trip.c);
     if(G.pc<costOf(C)){ toast('🔒 '+whyPC(costOf(C))); return; }
-    tripRun(TC,C.trip.g,tripChance(TC,false),(mod,lines)=>{ C._went=true; G._tmod=mod; G._tlines=lines; cfm.click(); }); },true); }
+    cutWith('trip',{c:TC.id},()=>tripRun(TC,C.trip.g,tripChance(TC,false),(mod,lines)=>{ C._went=true; G._tmod=mod; G._tlines=lines; cutWith('tripback',{c:TC.id},()=>cfm.click()); })); },true); }
 
 /* ---- สภา: อธิบายว่าทำไมแพ้ + วาระต่อเนื่อง ---- */
 function legFailExplain(ch,sen,kind){ const e=Math.round(effSeats()), hc=houseChance(), sf=senFactor(kind);
@@ -2940,6 +2940,7 @@ function vacAttackEvent(){ return {id:'vacatk_'+G.year,raw:true,cat:'ฝ่า�
 /* ---- 48 · 163 · 170 · 184 · 213) การเลือกตั้งทั้ง flow ไม่นับเป็นวาระ: เกิดหลังจบวาระสุดท้ายของปีที่ 4 และหลังทำเนียบสรุปสมัย ---- */
 function isElecEv(e){ return !!e&&(e.campaign||/^election/.test(e.id||'')||e.cat==='การเลือกตั้ง'||e.elecX); }
 function elecTerm(){ return G.elecMode?G.elecMode.term:Math.ceil(G.year/4); }
+function elecOpen(first){ const go=()=>caravanModal(()=>renderEvent()); if(!first&&!G.secDead&&typeof secReady==='function'&&secReady()) return handoutModal(go); return go(); }
 function elecStart(d){ const first=G.year===1&&G.preElection; let q;
   if(!first&&G.year>=2&&!G.oppElec){ const py=prevPlayedY(); if(py&&!(G.newsArc||{})[py]) try{ newsArcPut(py,newsBuild(py)); }catch(e){} } /* b213: ผลปีสุดท้ายของสมัยต้องเก็บก่อนเข้าช่วงเลือกตั้ง */
   if(first){ q=G.turnEvents.filter(isElecEv); G.turnEvents=G.turnEvents.filter(e=>!isElecEv(e)); } else q=[campaignEvent(),electionEvent()];
@@ -2947,8 +2948,8 @@ function elecStart(d){ const first=G.year===1&&G.preElection; let q;
   if(G.elecMode.term===4){ try{ const proj=electionSeats(0,true).tot.gov; if(proj>=300){ const n=proj>=340?2:1; for(let i=0;i<n;i++) q.splice(0,0,bigManAttackEvent()); } }catch(e){} }
   G.turnEvents=q; evIndex=0; if(typeof document!=='undefined') document.documentElement.classList.add('elecmode');
   if(typeof document!=='undefined'&&$app){ const t=G.elecMode.term; $app.innerHTML=hud()+`<div class="sheet fade elecsheet"><div class="elechead"><h2>${first?'เส้นทางสู่ทำเนียบรัฐบาล':'ช่วงเลือกตั้งก่อนสมัยที่ '+t}</h2></div><p>${first?'ท่านลาออกจากอาชีพเดิมมาลงสนามการเมือง ค่าหาเสียงจ่ายจากกระเป๋าตัวเองและพรรค':'จบวาระของสมัยที่แล้ว ถึงเวลาขอเสียงประชาชนอีกครั้ง'} · 🎖️ ช่วงนี้ใช้ทุนของพรรค ที่เหลือติดตัวเข้าทำเนียบ</p><ol class="flowlist"><li><span>🚌</span><div>คาราวานหาเสียง 1 ภาค (ไม่บังคับ)</div></li><li><span>📣</span><div>ประกาศนโยบายหาเสียง (ครบ 3 ข้อ)</div></li><li><span>🗳️</span><div>วางกลยุทธ์ช่วงเลือกตั้ง แล้วรอประกาศผล</div></li><li><span>🏛️</span><div>${first?'ชนะแล้วเข้าทำเนียบ เริ่มปีที่ 1':'ชนะแล้วเริ่มสมัยใหม่ที่วาระ 1'}</div></li></ol>${first?'':newsArcHtml()}<button class="btn red u-w100 u-mt10" id="elecgo">🚌 เริ่มขั้นที่ 1: คาราวานหาเสียง →</button></div>`; window.scrollTo({top:0}); }
-  const go=()=>caravanModal(()=>renderEvent());
-  const start=()=>{ if(!first&&!G.secDead&&typeof secReady==='function'&&secReady()) return handoutModal(go); return go(); };
+  const start=()=>elecOpen(first);
+  if(typeof saveMark==='function') saveMark('elec');
   /* b180: แสดงหน้าเส้นทางให้อ่านก่อน ไม่เด้งหน้าต่างคาราวานทับทันที (#45) */
   const gb=typeof document!=='undefined'&&document.getElementById('elecgo'); if(gb){ gb.onclick=()=>{ gb.disabled=true; start(); }; return; }
   return start(); }
@@ -3579,7 +3580,7 @@ function confLabelFix(b){ if(!b||!b.disabled) return; const t=(b.textContent||''
   else if(/^✅ (ยืนยัน(การตัดสินใจ|คำตอบ|ตัวเลือกนี้|ขั้นนี้)|มอบคำขวัญนี้)$/.test(t)){ ok=t; need='เลือก 1 ทางก่อน'; }
   else if(b._ok&&t===b._ok){ ok=t; need=b._need; }
   if(!ok) return; b._ok=ok; b._need=CFM_NEED[b.id]||need; b.textContent=b._need; }
-function confLabelOk(b){ if(b&&!b.disabled&&b._need&&(b.textContent||'').trim()===b._need) b.textContent=b._ok; }
+function confLabelOk(b){ if(b&&!b.disabled&&b._need&&b._need!==b._ok&&(b.textContent||'').trim()===b._need) b.textContent=b._ok; }
 
 /* ---- 4 · 9) ช่วงเลือกตั้ง: หัวข้อไม่ย้ำว่ายังไม่ใช่นายกฯ · ทุกขั้นมีป้ายขั้นตอนแบบเดียวกัน ---- */
 /* b239 · เดิมเป็นแบนเนอร์ "ขั้นที่ N จาก 4" กินที่และซ้ำกับหัวข้อ → เหลือแถบจุดบรรทัดเดียว · หน้าประกาศผลไม่ต้องบอกขั้นแล้ว · หมายเหตุที่จำเป็นจริง (ทุนพรรคช่วงเลือกตั้ง) อยู่ใต้แถบ */
@@ -4875,7 +4876,7 @@ const Notify={ L:[], keys:new Set(), _tm:0,
   pump(){ const it=this.L[0]; if(!it) return; const stale=Date.now()-it.at>15000; if(!stale&&(this.centerOn()||(it.big&&this.bigOn()))){ this.arm(); return; }
     this.L.shift(); if(it.key) this.keys.delete(it.key); this._run=true; try{ it.fn(); }catch(e){} this._run=false; if(this.L.length) this.arm(it.big?400:250); } };
 function achShow(){ if(typeof document==='undefined'||!_achQ.length) return; if(_achBusy>Date.now()) return setTimeout(achShow,_achBusy-Date.now()+50);
-  if(document.querySelector('.sheet.pg-event .choices')||document.querySelector('.scfly,.endcine')||Notify.bigOn()||_scQ.length||_scBusy>Date.now()) return setTimeout(achShow,1200);
+  if(document.querySelector('.sheet.pg-event .choices')||document.querySelector('.scfly,.endcine')||CUT.on||Notify.bigOn()||_scQ.length||_scBusy>Date.now()) return setTimeout(achShow,1200);
   const a=ACHMAP[_achQ.shift()]; if(!a) return achShow(); const T=SCTIER[a.t], big=a.t>=3||a.hidden, red=typeof Motion!=='undefined'&&Motion.reduced();
   const el=document.createElement('div'); el.className=`achpop${a.hidden?' secret':''}${big?' big':''}`; el.dataset.aid=a.id; el.setAttribute('role','status');
   el.innerHTML=`<span class="achic" aria-hidden="true">${a.i}</span><div><small>${a.hidden?'🏆 ปลดล็อกความสำเร็จลับ!':'🏆 ปลดล็อกความสำเร็จ!'} · ${T[0]} ${T[1]}</small><b>${esc(a.n)}</b></div>`;
@@ -5171,10 +5172,10 @@ function oppGovY(){ return G.year-4; }
 function coalRace(ev){ return !!(ev&&ev.cat==='จัดตั้งรัฐบาล'&&ev.yr==='หลังเลือกตั้ง'&&G&&G.elecMode&&G.elecMode.first&&!G.oppDone&&!G.oppMode); }
 function coalStop(){ if(_coalT){ clearInterval(_coalT); _coalT=null; } if(typeof document!=='undefined') document.body.classList.remove('coalbody'); }
 function coalLose(){ coalStop(); document.querySelectorAll('.overlay').forEach(o=>o.remove()); G.oppPending=1; G.coalLost=1; const o=document.createElement('div'); o.className='overlay oppov';
-  o.innerHTML=`<div class="sheet modal" role="dialog" aria-labelledby="clh"><div class="memo-head"><div><small>⏱️ หมดเวลาจัดตั้งรัฐบาล</small><h2 id="clh">พรรคอื่นจับมือกันตั้งรัฐบาลได้ก่อน</h2></div><button class="hbtn dark" data-close="1" aria-label="ปิด">✕</button></div>
+  o.innerHTML=`<div class="sheet modal" role="dialog" aria-labelledby="clh"><div class="memo-head"><div><small>⏱️ หมดเวลาจัดตั้งรัฐบาล</small><h2 id="clh">พรรคอื่นจับมือกันตั้งรัฐบาลได้ก่อน</h2></div></div>
    <p class="sechint">ระหว่างที่พรรคของท่านยังต่อรองไม่จบ พรรคอันดับรองรวมเสียงข้างมากได้ก่อน ท่านจะเป็นผู้นำฝ่ายค้านตลอดสมัยที่ 1 แล้วต้องชนะเลือกตั้งครั้งหน้าให้ได้</p>
    <button class="u-w100 u-mt10 btn red" id="clgo">🗣️ เข้าสู่บทบาทผู้นำฝ่ายค้าน →</button></div>`;
-  document.body.appendChild(o); const go=()=>{ o.remove(); evIndex=G.turnEvents.length; endYear(); }; o.querySelector('#clgo').onclick=go; o.querySelector('[data-close]').onclick=go; }
+  document.body.appendChild(o); const go=()=>{ o.remove(); evIndex=G.turnEvents.length; endYear(); }; o.querySelector('#clgo').onclick=go; }
 
 /* ================= b183 · HUMAN EXPERIENCE — ทำให้รัฐบาลมีชีวิต =================
    ชุด 1 สถานการณ์รัฐบาล (สรุปจาก Game State จริง) · ชุด 2 ความทรงจำการตัดสินใจ · ชุด 3 เลขาฯ อธิบายเหตุผล/จำคำแนะนำ
@@ -5228,11 +5229,13 @@ function oppLeft(){ const O=G.opp; const avail=Object.values(O.pool||{}).reduce(
 /* ---------- หน้าจอฝ่ายค้าน ---------- */
 function oppHud(){ const O=G.opp, m=(i,n,v)=>`<div class="ohm"><span aria-hidden="true">${i}</span><b>${v}</b><small>${n}</small></div>`;
   return `<div class="opphud" role="status" aria-label="สถานะฝ่ายค้าน"><div class="ohtop"><b>🗣️ ผู้นำฝ่ายค้าน · พรรค${esc(G.partyName||'ฟ้าใหม่')}</b><small>พ.ศ. ${realY()} · ปีที่ ${G.year}/4</small></div><div class="ohrow">${m('🎖️','ทุนพรรค',Math.round(G.pc))}${m('💰','เงินพรรค',Math.round(O.fund))}${m('📊','ฐานเสียง',Math.round(O.base)+'%')}${m('📰','นักข่าว',Math.round(O.press))}${m('🏛️','นิยมรัฐบาลคู่แข่ง',Math.round(O.govPop))}</div></div>`; }
-function oppPage(o){ const sel={v:null}; $app.innerHTML=oppHud()+`<div class="sheet fade oppsheet pg-event"><small class="oppkick">${o.kick}</small><h2 class="ev-title">${esc(o.title)}</h2>${o.desc?`<p class="oppdesc">${esc(o.desc)}</p>`:''}${o.extra||''}
-   <div class="choices">${o.opts.map((x,i)=>[x,i]).sort((a,b)=>(a[0].no?1:0)-(b[0].no?1:0)).map(([x,i],pos,L)=>{ const C=(x.chips||[]).map(pcSplit), hd=x.no&&(!pos||!L[pos-1][0].no)?`<p class="nohead">🔒 ยังเลือกไม่ได้ ${L.length-pos} ข้อ</p>`:''; return `${hd}<button class="ch${x.no?' cant':''}" data-pk="${i}" ${x.no?'disabled':''}>${C.map(c=>c.chip).join('')}${C.length?'<br>':''}${esc(x.t)}${C.map(c=>c.line).join('')}${x.no&&x.why?`<span class="whyno">${esc(x.why)}</span>`:''}${x.sub?`<small class="oppd">${esc(x.sub)}</small>`:''}<div class="asmt">${x.pros&&x.pros.length?`<div class="pros">👍 ${x.pros.join(' · ')}</div>`:''}${x.cons&&x.cons.length?`<div class="cons">👎 ${x.cons.join(' · ')}</div>`:''}</div></button>`; }).join('')}</div>
-   <div class="confirmbar"><div class="cbtxt">แตะตัวเลือกเพื่อดูก่อน แล้วกดยืนยัน</div><div class="cbrow"><button class="btn ghost" id="oppbk">← กลับ</button><button class="btn red" id="oppok" disabled>✅ ยืนยันการตัดสินใจ</button></div></div></div>`;
+/* b252: หัวกระดาษเดียวกับแฟ้มวาระรัฐบาล (.memo-head) · extra อยู่ก่อนตัวเลือก after คือข้อมูลอ่านเพิ่ม อยู่ท้าย */
+function oppMemo(H){ return `<div class="memo-head"><div><small>${esc(H.k)}</small>${H.of?`<div class="dots">${Array.from({length:H.of},(_,i)=>`<i class="${i+1<H.n?'done':i+1===H.n?'now':''}"></i>`).join('')}<span>ขั้น ${Math.min(H.n,H.of)}/${H.of} · ${esc(H.t)}</span></div>`:''}</div><div class="stamp">${esc(H.s)}</div></div>`; }
+function oppPage(o){ const sel={v:null}; $app.innerHTML=oppHud()+`<div class="sheet fade oppsheet pg-event">${o.memo?oppMemo(o.memo):`<small class="oppkick">${o.kick}</small>`}<h2 class="ev-title">${esc(o.title)}</h2>${o.desc?`<p class="ev-desc">${esc(o.desc)}</p>`:''}${o.extra||''}
+   <div class="choices">${o.opts.map((x,i)=>[x,i]).sort((a,b)=>(a[0].no?1:0)-(b[0].no?1:0)).map(([x,i],pos,L)=>{ const C=(x.chips||[]).map(pcSplit); return `<button class="ch${x.no?' cant':''}" data-pk="${i}"${x.no?` data-why="${esc(x.why||'ยังเลือกไม่ได้ตอนนี้')}"`:''}>${x.rec?'<span class="tag rectag">⭐ แนะนำ</span>':''}${C.map(c=>c.chip).join('')}${C.length?'<br>':''}${esc(x.t)}${C.map(c=>c.line).join('')}${x.html||''}${x.sub?`<small class="oppd">${esc(x.sub)}</small>`:''}${x.note?`<small class="oppd chnote">${esc(x.note)}</small>`:''}<div class="asmt">${x.pros&&x.pros.length?`<div class="pros">👍 ${x.pros.join(' · ')}</div>`:''}${x.cons&&x.cons.length?`<div class="cons">👎 ${x.cons.join(' · ')}</div>`:''}</div></button>`; }).join('')}</div>${o.after||''}
+   <div class="confirmbar"><div class="cbrow"><button class="btn ghost" id="oppbk">← กลับ</button><button class="btn red" id="oppok" disabled>✅ ยืนยันการตัดสินใจ</button></div></div></div>`;
   try{ if(typeof hudBtnSync==='function') hudBtnSync(); setHudH(); }catch(e){} window.scrollTo({top:0}); const ok=document.getElementById('oppok');
-  $app.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{ if(b.disabled) return; sel.v=+b.dataset.pk; $app.querySelectorAll('[data-pk]').forEach(x=>x.classList.toggle('picked',x===b)); ok.disabled=false; });
+  lockRule($app.querySelector('.choices')); $app.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{ if(b.classList.contains('cant')) return; sel.v=+b.dataset.pk; $app.querySelectorAll('[data-pk]').forEach(x=>x.classList.toggle('picked',x===b)); ok.disabled=false; $app.querySelector('.confirmbar').classList.add('ready'); if(o.okTxt){ const t=typeof o.okTxt==='function'?o.okTxt(sel.v):o.okTxt; ok._ok=t; ok.textContent=t; } });
   document.getElementById('oppbk').onclick=()=>renderOpp(); ok.onclick=()=>{ if(sel.v!==null) o.onPick(sel.v); }; }
 /* b186 · เลือกบ้านพักหลังจัดตั้งรัฐบาลสำเร็จเท่านั้น · ฝ่ายค้านไม่เลือกบ้าน (เลือกหลังชนะเลือกตั้งครั้งที่ 2) */
 function houseReady(){ if(!G||G.preElection||G.oppMode||G.oppPending||G.oppElec) return false; const rest=(G.turnEvents||[]).slice(evIndex); return !rest.some(e=>e&&(e.coalUI||e.cat==='จัดตั้งรัฐบาล'))&&!G.cabPending; }
@@ -5303,8 +5306,8 @@ function oppSumTab(){ const O=G.opp, L=(O.loc||[]).filter(x=>x.y===G.year||x.y==
 function oppAudTab(){ const O=G.opp; return `<p class="sechint">ตรวจสอบนโยบายหาเสียงของรัฐบาลได้ในห้องนี้เท่านั้น แต่ละวิธีใช้ได้ปีละครั้งต่อเรื่อง ข้อมูลถึง 60% จึงยื่นอภิปรายไม่ไว้วางใจได้ การลงพื้นที่ปีหน้าจะช่วยเก็บข้อมูลเพิ่ม</p>${O.aud.map(oppAudCard).join('')}`; }
 function oppMedTab(){ const O=G.opp, dn=((O.mDone||{})[G.year])||[], seats=oppMediaSeats(), hasInfo=O.aud.some(x=>x.info>=30);
   return `<p class="sechint">ความสัมพันธ์เฉลี่ยกับสื่อ ${Math.round(oppMediaAvg())} ${seats?`· ถ้าเลือกตั้งวันนี้ สื่อช่วยให้ ${seats>0?'ได้เพิ่ม':'เสีย'} ${Math.abs(seats)} ที่นั่ง`:'· ยังไม่มีผลต่อที่นั่ง ต้องได้ 52 ขึ้นไปจึงเริ่มช่วย'} และมีผลทุกการเลือกตั้งต่อจากนี้ กระชับได้ปีละครั้งต่อสำนัก</p>
-   ${OPP_MEDIA.map(M=>{ const v=Math.round(G.mrel[M.id]), used=dn.includes(M.id); return `<div class="mcard oppm2"><b>${M.i} ${esc(M.n)}</b><small>${esc(M.d)} · ${esc(M.fx)}</small><div class="oppbar" role="meter" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100" aria-label="ความสัมพันธ์กับ${esc(M.n)}"><i class="w${oppW(v)}"></i></div><small>ความสัมพันธ์ ${v}/100${used?' · กระชับแล้วปีนี้':''}</small>
-     ${used?'':`<div class="medact ofacts">${OPP_MACT.map(A=>{ const need=A.need&&!hasInfo, no=need||!oppCost(A.fund,A.pc), cost=[A.pc?`ใช้ทุน ${A.pc}`:'',A.fund?`เงินพรรค ${A.fund}`:''].filter(Boolean).join(' และ ')||'ไม่เสียทุน'; return no?`<div class="ofa off"><span aria-hidden="true">🔒</span><b>${esc(A.n)}</b><small>${need?'ต้องมีข้อมูลตรวจสอบเรื่องใดเรื่องหนึ่งถึง 30% ก่อน':oppNoCost(A.fund,A.pc)}</small></div>`:`<button class="btn ghost" data-med="${M.id}" data-mact="${A.id}"><span aria-hidden="true">${A.i}</span><b>${esc(A.n)}</b><small>ความสัมพันธ์ +${A.rel+(M.id==='web'?2:0)} · ${cost}</small></button>`; }).join('')}</div>`}</div>`; }).join('')}`; }
+   <div class="tabdiv">📰 เลือกกระชับสัมพันธ์</div><p class="sechint oppmsay">สำนักละครั้งต่อปี ตัวเลขบวกคือความสัมพันธ์ที่ได้ · สำนักที่ความสัมพันธ์ต่ำสุดอยู่บนสุด</p>${OPP_MEDIA.slice().sort((x,y)=>dn.includes(x.id)-dn.includes(y.id)||G.mrel[x.id]-G.mrel[y.id]).map(M=>{ const v=Math.round(G.mrel[M.id]), used=dn.includes(M.id); return `<div class="mcard oppm2"><div class="omh"><b>${M.i} ${esc(M.n)}</b><span>${v}/100</span></div><div class="oppbar" role="meter" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100" aria-label="ความสัมพันธ์กับ${esc(M.n)}"><i class="w${oppW(v)}"></i></div><small>${esc(M.fx)}</small>
+     ${used?'<p class="ofno">✅ กระชับแล้วปีนี้</p>':`<div class="medact">${OPP_MACT.map(A=>{ const need=A.need&&!hasInfo, no=need||!oppCost(A.fund,A.pc); return `<button class="lvb${no?' cant':''}" data-med="${M.id}" data-mact="${A.id}"${no?` data-why="${need?'ต้องมีข้อมูลตรวจสอบเรื่องใดเรื่องหนึ่งถึง 30% ก่อน':esc(oppNoCost(A.fund,A.pc))}"`:''}><i aria-hidden="true">${A.i}</i>${esc(A.s)}<small>+${A.rel+(M.id==='web'?2:0)}</small><small>${A.pc?`🎖️ ${A.pc}`:`💰 ${A.fund}`}</small></button>`; }).join('')}</div>`}</div>`; }).join('')}`; }
 function oppOptT(i,ci){ const D=OPP_LOCAL[i]; return (OPP_OPT[i]||OPP_CAT[D[1]].o)[ci]; }
 /* ทุนคืนตอนจบปี: ช่วยจริงเรื่องละ 1 สูงสุด 10 (b190 ลดจาก 2/20) · ลงพื้นที่เพิ่มในห้องยุทธศาสตร์ (ปีละ 2) */
 function oppRefund(){ const O=G.opp; if(!O||(O.refY===G.year)) return null; const n=(O.loc||[]).filter(L=>L.ch!==3&&!L.x).length, pc=Math.min(Math.max(OPP_REFMAX,oppYN()),n*OPP_REFPER); O.refY=G.year; O.refund={y:G.year,n,pc}; if(pc) G.pc=Math.min(100,G.pc+pc); return O.refund; }
@@ -5449,7 +5452,7 @@ function saIntroWhenFree(fn,tries){ tries=tries||0; if(tries>150) return; if(doc
 function oppSaIntroSeen(){ try{ return localStorage.getItem('pm_saintro_opp')==='1'; }catch(e){ return true; } }
 /* การ์ดแนะนำเลขาฯ อีกครั้งเมื่อพลิกจากฝ่ายค้านมาเป็นรัฐบาล (งานต่างจากเดิม) · ครั้งเดียวต่อเกม */
 function saIntroGov5(){ if(!document.getElementById('ytabs')||G.saIntroG5) return; G.saIntroG5=1; try{ localStorage.setItem('pm_saintro','1'); }catch(e){} document.querySelectorAll('.saintroov').forEach(x=>x.remove()); const S=SEC(), o=document.createElement('div'); o.className='overlay saintroov'; o.dataset.theme='secretary';
-  o.innerHTML=`<div class="sheet modal saintro" role="dialog" aria-labelledby="sai5h"><div class="memo-head"><div><small>เลขาฯ ผู้ช่วยสะสางงาน · จากฝ่ายค้านสู่ทำเนียบ</small><h2 id="sai5h">${S.i} ${esc(sx('งานรัฐบาลต่างจากฝ่ายค้าน{k} {me}ช่วยแบบนี้'))}</h2></div><button class="hbtn dark" data-k="x" aria-label="ปิด">✕</button></div>
+  o.innerHTML=`<div class="sheet modal saintro" role="dialog" aria-labelledby="sai5h"><div class="memo-head"><div><small>เลขาฯ ผู้ช่วยสะสางงาน · จากฝ่ายค้านสู่ทำเนียบ</small><h2 id="sai5h">${S.i} ${esc(sx('งานรัฐบาลต่างจากฝ่ายค้าน{k} {me}ช่วยแบบนี้'))}</h2></div></div>
    <ul class="saiul saisteps"><li><span aria-hidden="true">📋</span><div><b>สรุปงานต้นปี</b><small>${esc(sx('ตั้ง ครม. จัดงบ นโยบายที่สัญญาไว้ เรียงให้ว่าเรื่องไหนต้องทำก่อนเปิดแฟ้มวาระ'))}</small></div></li>
    <li><span aria-hidden="true">🏛️</span><div><b>มรดกรัฐบาลก่อน</b><small>${esc(sx('เรื่องค้างจากรัฐบาลก่อนจะเป็นวาระแรกของปีนี้'))}</small></div></li>
    <li><span aria-hidden="true">📍</span><div><b>พาไปที่ปุ่ม · ทำแทนในปุ่มเดียว</b><small>${esc(sx('แตะ "ไปทำ" แล้ว{me}พาไปถึงปุ่ม บางเรื่อง{me}จัดการให้ ท่านแค่อนุมัติ'))}</small></div></li></ul>

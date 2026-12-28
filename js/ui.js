@@ -197,7 +197,7 @@ function tripModal(after){
     o.querySelectorAll('[data-td]').forEach(b=>b.onclick=()=>{ tripSel.deal=+b.dataset.td; draw(); });
     o.querySelectorAll('[data-tcond]').forEach(b=>b.onclick=()=>{ tripSel.cond=!tripSel.cond; draw(); });
     o.querySelectorAll('[data-tsec]').forEach(b=>b.onclick=()=>{ tripSel.sec=b.dataset.tsec; draw(); });
-    o.querySelector('#tok').onclick=()=>{ if(went) return; if(G.pc<c.pc){ toast('🔒 '+whyPC(c.pc)); return; } o.remove(); tripRun(C,tripSel.g,tripChance(C,cond),(mod,lines)=>{ doTrip(tripSel.g,tripSel.c,cond,tripSel.deal,mod,tripSel.sec,''); tripResultModal(C,lines,after); }); };
+    o.querySelector('#tok').onclick=()=>{ if(went) return; if(G.pc<c.pc){ toast('🔒 '+whyPC(c.pc)); return; } o.remove(); cutWith('trip',{c:C.id},()=>tripRun(C,tripSel.g,tripChance(C,cond),(mod,lines)=>{ doTrip(tripSel.g,tripSel.c,cond,tripSel.deal,mod,tripSel.sec,''); tripResultModal(C,lines,after); })); };
   };
   draw(); document.body.appendChild(o);
 }
@@ -285,7 +285,7 @@ function tripResultModal(C,lines,after){
   o.innerHTML=`<div class="sheet modal tripsheet"><div class="postcard big"><div class="stamp">${C.i}</div><small>Greetings from</small><h2>${C.n} ${G.over?'🕯️':ok?'🎉':'😓'}</h2><p class="pres">${G.over?'ภารกิจจบลงอย่างสูญเสีย':ok?'เจรจาสำเร็จ!':'เจรจาไม่สำเร็จ'}</p><p>${esc(G.flash||'')}</p></div>
    <div class="u-mt8 dlabel">🧳 บันทึกการเดินทาง</div><ul class="tlog">${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
    <button class="u-w100 u-mt8 btn tripbtn" id="tdone">🛬 กลับถึงไทย ไปทำงานต่อ →</button></div>`;
-  document.body.appendChild(o); o.querySelector('#tdone').onclick=()=>{ o.remove(); G.flash=null; after&&after(); };
+  document.body.appendChild(o); o.querySelector('#tdone').onclick=()=>cutWith('tripback',{c:C.id},()=>{ o.remove(); G.flash=null; after&&after(); });
 }
 
 /* ===== งบประมาณ: แจ้งผลชัดเจน ===== */
@@ -920,7 +920,7 @@ function caravanModal(next){ if(typeof document==='undefined') return next(); co
    o.querySelector('[data-carskip]').onclick=()=>{ o.remove(); G.carBonus=null; next(); };
    o.querySelector('[data-cargo]').onclick=()=>{ if(!sel) return; const R=CARREG[sel]; G.pc=pcClamp(G.pc-pc); if(fund==='wallet') G.wallet=Math.round(((G.wallet??20)-cost)*100)/100; else { G.s.cash=clamp(G.s.cash-2); G.s.cor=clamp(G.s.cor+3); (G.log=G.log||[]).push({year:G.year,ev:'คาราวานหาเสียง',ch:'ใช้งบคลังหาเสียง',k:'grey',ok:true,harm:[{key:'cor',amt:3,w:1}]}); }
     R.rs.forEach(r=>bumpRegion({[r]:6})); G.carBonus={r:sel,rs:R.rs,v:1.5}; G.campBonus=(G.campBonus||0); G.carProm={r:sel,term:elecTerm(),by:(G.elecMode?G.elecMode.y:G.year)+3,base:carInfraCount(R.rs),done:false};
-    o.remove(); toast(`🚌 คาราวานหาเสียง${R.n}: ฐานเสียง +10 · สัญญาผลักดัน${R.inf}ภายในปีที่ ${G.carProm.by}`); next(); }; };
+    o.remove(); toast(`🚌 คาราวานหาเสียง${R.n}: ฐานเสียง +10 · สัญญาผลักดัน${R.inf}ภายในปีที่ ${G.carProm.by}`); cutWith('caravan',{r:sel},next); }; };
   draw(); document.body.appendChild(o); }
 /* ---- 172) ก่อนเลือกตั้งทุกสมัย เลขาฯ เสนอแจกเงินเนียนๆ จากคลัง (ดีลเทา) ---- */
 function handoutModal(next){ if(typeof document==='undefined') return next(); const S=SEC(); const o=document.createElement('div'); o.className='overlay elecov';
@@ -1339,6 +1339,12 @@ function deltaChips(a,b,pa,pb){
   if(pa!==undefined && pb!==pa){const d=pb-pa; out+=`<span class="d ${d>0?'good':'bad'}">🎖️ ทุนการเมือง ${d>0?'+':''}${d}</span>`;}
   return out || '<span class="d">ไม่มีผลกระทบชัดเจน</span>';
 }
+/* หลังหน้าผลของวาระ: ไปวาระถัดไป (ใช้ทั้งปุ่ม ดำเนินการต่อ และตอนกลับมาเล่นต่อ) */
+function resNext(){
+    if(G.over) return renderEnd();
+    if(G.cabPending){ G.cabPending=false; return cabForm(()=>{ evIndex++; renderEvent(); toast(G.flash||'✅ ตั้ง ครม. แล้ว'); G.flash=null; Motion.play('gov',2,{ic:'👔',t:'ตั้ง ครม. ครบแล้ว',sub:'รัฐบาลพร้อมทำงาน',key:'cab_'+G.year}); }, 'หลังได้เป็นรัฐบาล: จัดคณะรัฐมนตรีชุดใหม่'); }
+    evIndex++; maybePersonal(renderEvent);
+}
 function renderResult(ev,res){
   const m = res.mres;
   const mblock = m ? `<div class="mresult ${m.win?'win':'lose'}"><div class="big">${m.win?m.icon+' 🎉':m.icon+' ✖'}</div><small>ผลภารกิจใหญ่</small><h2>${esc(m.h)}</h2><p>${esc(m.r)}</p><div class="u-jc deltas">${deltaChips(m.before,m.after)}</div></div>` : '';
@@ -1359,9 +1365,7 @@ function renderResult(ev,res){
   document.getElementById('nx').onclick=()=>{
     if(res.provIdx!==undefined){ const P=G.provs[res.provIdx], nm=cleanName(document.getElementById('provName').value)||P.n; P.name=nm;
       if(nm!==P.n){ const A=G.ach[P.achI]; if(A) A.t=`ตั้งจังหวัดที่ ${78+res.provIdx}: จังหวัด${nm} (เดิมคืออำเภอ${P.n}) แยกจาก${P.from}`; } }
-    if(G.over) return renderEnd();
-    if(G.cabPending){ G.cabPending=false; return cabForm(()=>{ evIndex++; renderEvent(); toast(G.flash||'✅ ตั้ง ครม. แล้ว'); G.flash=null; Motion.play('gov',2,{ic:'👔',t:'ตั้ง ครม. ครบแล้ว',sub:'รัฐบาลพร้อมทำงาน',key:'cab_'+G.year}); }, 'หลังได้เป็นรัฐบาล: จัดคณะรัฐมนตรีชุดใหม่'); }
-    evIndex++; maybePersonal(renderEvent); };
+    resNext(); };
 }
 function partyPanel(){
   const sh=polls();
@@ -1636,7 +1640,7 @@ function renderYear(d){
    ${hostBanner()}
    <div class="tabs" id="ytabs" style="grid-template-columns:repeat(${tabs.length+1},1fr)">${tabs.map(([id,ic,n,c])=>`<button class="tab ${yearTab===id?'on':''}" data-tab="${id}"><span>${ic}</span>${n}${c?`<i>${c}</i>`:''}</button>`).join('')}</div>
    <div class="tabbody fade">${body}</div>
-   <button class="u-w100 btn cta" id="nx">▶ เปิดแฟ้มวาระประจำปี (${G.turnEvents.length} เรื่อง)</button></div>`;
+   <button class="u-w100 btn cta" id="nx">▶ เปิดแฟ้มวาระประจำปี</button></div>`;
   if(G.flash) toast(G.flash); G.flash=null; setHudH(); sectionize(yearTab);
   const keep = ()=>{ const t=document.getElementById('ytabs'); return t?t.getBoundingClientRect().top+window.scrollY-120:0; };
   const rerender = ()=>{ const y=window.scrollY; renderYear(d); window.scrollTo(0,y); };
@@ -1904,7 +1908,7 @@ function rulesModal(){ const rb=$app&&$app.querySelector('.rulesbox'); if(!rb) r
   const ph=document.createComment('rulesbox'); rb.before(ph); o.querySelector('.rulesbody').appendChild(rb); rb.open=true; document.body.appendChild(o);
   const x=()=>{ rb.open=false; if(ph.parentNode) ph.replaceWith(rb); o.remove(); }; o.querySelector('[data-k=x]').onclick=x; o.addEventListener('click',e=>{ if(e.target===o) x(); }); }
 function saIntroCard(){ if(typeof document==='undefined'||!document.getElementById('ytabs')||document.querySelector('.overlay')||(G&&(G.alignNeed||G._alignJust))||saIntroSeen()) return; const S=SEC(), o=document.createElement('div'); o.className='overlay saintroov'; o.dataset.theme='secretary';
-  o.innerHTML=`<div class="sheet modal saintro" role="dialog" aria-label="แนะนำเลขาฯ ผู้ช่วย"><div class="memo-head"><div><small>เลขาฯ ผู้ช่วยสะสางงาน</small><h2>${S.i} ${esc(sx('{me}ช่วยท่านได้ 3 อย่าง{k}'))}</h2></div><button class="hbtn dark" data-k="x" aria-label="ปิด">✕</button></div>
+  o.innerHTML=`<div class="sheet modal saintro" role="dialog" aria-label="แนะนำเลขาฯ ผู้ช่วย"><div class="memo-head"><div><small>เลขาฯ ผู้ช่วยสะสางงาน</small><h2>${S.i} ${esc(sx('{me}ช่วยท่านได้ 3 อย่าง{k}'))}</h2></div></div>
    <ul class="saiul saisteps"><li><span aria-hidden="true">📋</span><div><b>สรุปงานต้นปี</b><small>${esc(sx('เรียงให้ว่าเรื่องไหนต้องทำ ควรทำ หรือแค่ควรรู้'))}</small></div></li>
    <li><span aria-hidden="true">📍</span><div><b>พาไปที่ปุ่ม</b><small>${esc(sx('แตะ "ไปทำ" แล้ว{me}พาไปถึงปุ่มที่ต้องกดเลย'))}</small></div></li>
    <li><span aria-hidden="true">⚡</span><div><b>ทำแทนในปุ่มเดียว</b><small>${esc(sx('บางเรื่อง{me}จัดการให้ ท่านแค่อนุมัติ'))}</small></div></li></ul>
@@ -1918,10 +1922,10 @@ function jqPopup(m,next){ const ev=jqEvent(m), o=document.createElement('div'); 
   const fxl=c=>{ const ks=Object.keys(c.fx||{}).filter(k=>STATS[k]&&c.fx[k]).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b)); const up=ks.filter(k=>fxGood(k,c.fx[k])).map(k=>fxNum(k,c.fx[k])), dn=ks.filter(k=>!fxGood(k,c.fx[k])).map(k=>fxNum(k,c.fx[k])); const ex=[c.trust?[c.trust>0,`🤝 ความน่าเชื่อถือ ${c.trust>0?'+':'−'}${Math.abs(c.trust)}`]:null,c.prel?[c.prel>0,`📰 ความสัมพันธ์กับสื่อ ${c.prel>0?'+':'−'}${Math.abs(c.prel)}`]:null,c.coalH?[false,'🤝 พรรคร่วมไม่พอใจขึ้น']:null,c.pty?[true,'🤝 พรรคร่วมพอใจขึ้น']:null].filter(Boolean); up.push(...ex.filter(x=>x[0]).map(x=>x[1])); dn.push(...ex.filter(x=>!x[0]).map(x=>x[1])); if(c.p!==undefined){ const fd=Object.keys(c.ff||{}).filter(k=>STATS[k]).map(k=>fxNum(k,c.ff[k])); dn.push(`🎲 ลุ้น ${Math.round(c.p*100)}% ถ้าพลาด ${fd.join(' ')}`); }
     return `${up.length?`<div class="pros">👍 ${up.join(' · ')}</div>`:''}${dn.length?`<div class="cons">👎 ${dn.join(' · ')}</div>`:''}`; };
   o.innerHTML=`<div class="sheet modal jqsheet" role="dialog" aria-labelledby="jqh"><div class="memo-head"><div><small>${esc(JOURNO.outlet)} · ระหว่างพักวาระ</small><h2 id="jqh">${esc(ev.title)}</h2></div></div><p class="jqq">${esc(ev.d)}</p>
-   <div class="choices">${ev.c.map((c,i)=>{ const no=c.pc&&G.pc<c.pc; return `<button class="ch${no?' cant':''}" data-jq="${i}" ${no?'disabled':''}><span class="tag pccap${no?' short':''}">🎖️ ${c.pc||0}</span><br><b>${esc(c.t)}</b><div class="asmt">${fxl(c)}</div></button>`; }).join('')}</div>
+   <div class="choices">${ev.c.map((c,i)=>{ const no=c.pc&&G.pc<c.pc; return `<button class="ch${no?' cant':''}" data-jq="${i}"${no?` data-why="${esc(whyPC(c.pc))}"`:''}><span class="tag pccap${no?' short':''}">🎖️ ${c.pc||0}</span><br><b>${esc(c.t)}</b><div class="asmt">${fxl(c)}</div></button>`; }).join('')}</div>
    <button class="u-w100 u-mt10 btn red" id="jqok" disabled>เลือกคำตอบก่อน</button></div>`;
   document.body.appendChild(o); const ok=o.querySelector('#jqok');
-  o.querySelectorAll('[data-jq]').forEach(b=>b.onclick=()=>{ sel=+b.dataset.jq; o.querySelectorAll('[data-jq]').forEach(x=>x.classList.toggle('picked',x===b)); ok.disabled=false; ok.textContent='✅ ตอบแบบนี้'; });
+  o.querySelectorAll('[data-jq]').forEach(b=>b.onclick=()=>{ if(b.classList.contains('cant')) return; sel=+b.dataset.jq; o.querySelectorAll('[data-jq]').forEach(x=>x.classList.toggle('picked',x===b)); ok.disabled=false; ok.textContent='✅ ตอบแบบนี้'; });
   ok.onclick=()=>{ if(sel===null) return; let res=null; try{ res=choose(ev,ev.c[sel]); }catch(e){} const c=ev.c[sel]; try{ jqAfter(ev,c,res); }catch(e){} o.remove(); const rr=res&&res.ok===false?(c.fr||c.r):c.r; toast(`🎤 ${(res&&res.h)||c.h}${rr?' · '+rr:''}`); next&&next(); }; }
 function divPanel(){ return `<details class="sec divsec"><summary><h3>🎭 กลยุทธ์คุมกระแสต่อต้าน <small class="hsub">สมัยละ 1 ครั้งต่อวิธี</small></h3></summary>
   <p class="sechint">ลดแรงต้านจากกลุ่มเคลื่อนไหวได้ทันทีและต่อเนื่อง 3–4 ปี แต่ปีต่อๆ ไปจะมีราคาที่ต้องจ่าย และนับเป็นสไตล์การปกครองแบบใช้กำลัง</p>
@@ -2019,7 +2023,7 @@ function renderOppAudit(k){ const A=G.opp.aud[k], P=PROMISES.find(p=>p.id===A.id
 function renderOppFile(k){ const A=G.opp.aud[k], P=PROMISES.find(p=>p.id===A.id)||{n:A.id}, clean=oppFinding(A);
   const opts=clean?OPP_SPIN.map(S=>({t:`${S.i} ${S.n}`,chips:[S.pc||S.fund?oppCostTxt(S.fund,S.pc):'🎖️ 0'],pros:[S.gp?`🏛️ นิยมรัฐบาลคู่แข่ง ${S.gp}`:'',S.base?`📊 ฐานเสียงพรรค +${S.base}%`:'',S.fall?`โอกาสรัฐบาลแพ้มติ ${Math.round(rcSpinFall(S)*100)}%${rcSpinFall(S)>S.fall?' (พรรคร่วมระหองระแหง)':''}`:'',S.press?`📰 สื่อ +${S.press}`:''].filter(Boolean),cons:S.caught?[`โอกาสถูกจับได้ ${Math.round(S.caught*100)}% · ถ้าถูกจับ เรื่องอื้อฉาว +${S.sc}`]:[],no:!oppCost(S.fund,S.pc),why:oppNoCost(S.fund,S.pc),mode:S.id}))
    :[{t:'⚖️ อภิปรายตรงๆ ตามหลักฐาน',chips:[oppCostTxt(0,10)],pros:[`โอกาสรัฐบาลแพ้มติ ${Math.round(oppFallP(A)*100)}%${A.invBoost?' (รวมผลจากการซักในสภา)':''}`,'ถ้ารอด นิยมรัฐบาลคู่แข่ง −15'],cons:[`ข้อมูลแม่นยำ ${Math.round(A.acc*100)}% ถ้าผลตรวจผิด ฝ่ายค้านเสียเครดิต`],no:!oppCost(0,10),why:oppNoCost(0,10),mode:'direct'}];
-  oppPage({kick:'⚖️ ยื่นอภิปรายไม่ไว้วางใจ',title:P.n,desc:`ผลตรวจของพรรค (ข้อมูล ${Math.round(A.info)}% · แม่นยำ ${Math.round(A.acc*100)}%): ${clean?'โครงการนี้ดูโปร่งใส ไม่พบการทุจริต':'พบหลักฐานความไม่โปร่งใส'}`,okTxt:'✅ ยื่นด้วยวิธีนี้',opts,
+  oppPage({memo:{k:'บันทึกการประชุมสภา',s:'อภิปราย'},title:P.n,desc:`ผลตรวจของพรรค (ข้อมูล ${Math.round(A.info)}% · แม่นยำ ${Math.round(A.acc*100)}%): ${clean?'โครงการนี้ดูโปร่งใส ไม่พบการทุจริต':'พบหลักฐานความไม่โปร่งใส'}`,okTxt:'✅ ยื่นด้วยวิธีนี้',opts,
    onPick:i=>{ const r=oppFile(k,opts[i].mode); if(!r) return; toast((r.fall?'🏛️ ':r.caught?'⚠️ ':'⚖️ ')+r.txt); renderOpp(); }}); }
 /* b186 · บันทึกอัตโนมัติ: เด้งเฉพาะเมื่อข้อมูลที่บันทึกเปลี่ยนจริง */
 /* b186 · noti ที่ขยายดูได้: ปิดการขยายหรือแตะนอก noti แล้วแถบเวลาวิ่งต่อ */
@@ -2051,7 +2055,7 @@ function renderOppReview(){ const O=G.opp; oppPressFold(); const tabs=[['sum','�
   oppPaint(`<div class="sheet fade oppsheet"><div class="u-tc opphead"><small>ห้องยุทธศาสตร์ฝ่ายค้าน · สรุปหลังจบปี · ${oppYrTxt()}</small><h2>ฝ่ายค้าน พ.ศ. ${realY()}</h2><div class="termbar">${[1,2,3,4].map(y=>`<span class="${y<G.year?'past':y===G.year?'now':''}">ปี ${y}</span>`).join('')}</div>${O.snap?'<div class="u-mt8 al warn">🗳️ รัฐบาลแพ้มติไม่ไว้วางใจ จะมีการเลือกตั้งใหม่หลังจบปีนี้</div>':G.year>=4?'<div class="u-mt8 al warn">🗳️ ปีสุดท้ายของสมัยฝ่ายค้าน จะมีการเลือกตั้งหลังจบปีนี้</div>':''}</div>
    <div class="ytwrap"><div class="tabs t3" id="otabs">${tabs.map(([id,ic,n])=>`<button class="tab ${oppTab===id?'on':''}" data-otab="${id}"><span>${ic}</span>${n}</button>`).join('')}</div></div>
    <div class="tabbody fade">${body}</div>
-   <button class="u-w100 btn cta" id="oppnext">${O.snap?'🗳️ ไปสู่การเลือกตั้งใหม่ →':G.year>=4?'🗳️ ไปสู่การเลือกตั้งก่อนสมัยที่ 2 →':`▶ เปิดแฟ้มลงพื้นที่ปีหน้า (${OPP_YN} เรื่อง)`}</button></div>`);
+   <button class="u-w100 btn cta" id="oppnext">${O.snap?'🗳️ ไปสู่การเลือกตั้งใหม่ →':G.year>=4?'🗳️ ไปสู่การเลือกตั้งก่อนสมัยที่ 2 →':`▶ เปิดแฟ้มลงพื้นที่ปีหน้า`}</button></div>`);
   $app.querySelectorAll('[data-otab]').forEach(b=>b.onclick=()=>{ oppTab=b.dataset.otab; renderOpp(); });
   $app.querySelectorAll('[data-oppm]').forEach(b=>b.onclick=()=>renderOppAudit(+b.dataset.oppm));
   $app.querySelectorAll('[data-oppf]').forEach(b=>b.onclick=()=>renderOppFile(+b.dataset.oppf));
@@ -2068,7 +2072,7 @@ function renderOppIntro(){ const O=G.opp, P=O.aud.map(A=>PROMISES.find(p=>p.id==
    <div class="mcard"><b>🗳️ ชนะเลือกตั้งครั้งหน้า</b><small>ปลายปีที่ 4 มีเลือกตั้ง ได้ 251 ที่นั่งขึ้นไปเป็นนายกรัฐมนตรีแน่นอน 170–250 ที่นั่งมีโอกาสตามจำนวนที่นั่ง ต่ำกว่านั้นจบโดยไม่ได้เป็นนายกรัฐมนตรี</small></div>
    <aside class="opside"><h3 class="opph3">หนึ่งปีของฝ่ายค้าน</h3>
    <ol class="oppsteps"><li><b>เปิดแฟ้มลงพื้นที่</b> ${OPP_YN} เรื่องจากทั่วประเทศ</li><li><b>ห้องยุทธศาสตร์ฝ่ายค้าน</b> ดูโฟกัสปีนี้ ตรวจสอบรัฐบาล กระชับสื่อ เลือกภาคเป้าหมายปีหน้า</li><li><b>ขึ้นปีใหม่</b> ได้ทุนการเมืองและเงินพรรคเพิ่ม</li></ol>
-   <button class="btn cta u-w100 u-mt10" id="oppgo">▶ เปิดแฟ้มลงพื้นที่ประจำปี (${oppLeft()||OPP_YN} เรื่อง)</button></aside></div>`);
+   <button class="btn cta u-w100 u-mt10" id="oppgo">▶ เปิดแฟ้มลงพื้นที่ประจำปี</button></aside></div>`);
   document.getElementById('oppgo').onclick=()=>{ O.intro=1; renderOpp(); }; }
 function renderOppRecap(){ const O=G.opp, D=oppRecapData(), r1=v=>Math.round(v*10)/10, cnt=(a,b,suf)=>`${r1(a)}${suf||''} → <span class="ocount" data-a="${r1(a)}" data-b="${r1(b)}" data-s="${suf||''}">${r1(b)}${suf||''}</span>`;
   const sign=(a,b)=>b>a?'good':b<a?'bad':'';
@@ -2085,7 +2089,7 @@ function renderOppRecap(){ const O=G.opp, D=oppRecapData(), r1=v=>Math.round(v*1
 function wwModal(W,next){ const B=W.build(), S=SEC(), o=document.createElement('div'); o.className='overlay secwork wwov'; o.dataset.theme='secretary'; let sel=null;
   o.innerHTML=`<div class="sheet modal" role="dialog" aria-labelledby="wwh"><div class="memo-head"><div><small>${S.i} ${esc(secNm())} · เรื่องงาน</small><h2 id="wwh">${B.ico} ${esc(B.topic||B.t)}</h2></div></div>
    <p class="sechint">${sx(String(B.say||'').replace(/^"|"$/g,''))}${B.d?` · ${esc(B.d)}`:''}</p>${B.topic?`<p class="wwq">${esc(B.t)}</p>`:''}
-   <div class="choices">${B.opts.map((x,i)=>`<button class="ch${x.no?' cant':''}" data-wi="${i}"${x.no?' data-why="ทุนการเมืองไม่พอ"':''}>${pcSplit(x.chip).chip}<br>${esc(x.t)}${pcSplit(x.chip).line}${x.pros.length||x.cons.length?`<div class="asmt">${x.pros.length?`<div class="pros">👍 ${x.pros.join(' · ')}</div>`:''}${x.cons.length?`<div class="cons">👎 ${x.cons.join(' · ')}</div>`:''}</div>`:''}</button>`).join('')}</div>
+   <div class="choices">${B.opts.map((x,i)=>`<button class="ch${x.no?' cant':''}" data-wi="${i}"${x.no?` data-why="${esc(whyPC(+(String(x.chip).match(/\d+/)||[0])[0]))}"`:''}>${pcSplit(x.chip).chip}<br>${esc(x.t)}${pcSplit(x.chip).line}${x.pros.length||x.cons.length?`<div class="asmt">${x.pros.length?`<div class="pros">👍 ${x.pros.join(' · ')}</div>`:''}${x.cons.length?`<div class="cons">👎 ${x.cons.join(' · ')}</div>`:''}</div>`:''}</button>`).join('')}</div>
    <button class="u-w100 u-mt10 btn red" id="wwok" disabled>เลือก 1 ทางก่อน</button></div>`;
   document.body.appendChild(o); const ok=o.querySelector('#wwok');
   o.querySelectorAll('[data-wi]').forEach(b=>b.onclick=()=>{ if(b.classList.contains('cant')) return; sel=+b.dataset.wi; o.querySelectorAll('[data-wi]').forEach(x=>x.classList.toggle('picked',x===b)); ok.disabled=false; ok.textContent='✅ ยืนยัน'; });
