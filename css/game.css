@@ -53,7 +53,7 @@ h1{font-size:var(--fs-6xl)}h2{font-size:var(--fs-5xl)}h3{font-size:var(--fs-lg)}
 .note{font-size:var(--fs-sm);color:var(--muted);border-left:3px solid var(--gold);padding-left:10px;margin:10px 0}
 /* start/end */
 .title{text-align:center;padding:16px 0 4px}
-.title .seal{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;border:3px solid var(--gold);display:grid;place-items:center;font-size:var(--fs-icon-xl);background:#efe2c2}
+.title .seal{width:84px;height:84px;margin:0 auto 10px;border-radius:20px;display:grid;place-items:center;background:#1d1915}.seal svg{width:100%;height:100%;display:block}.seal>svg{width:62px;height:62px}.lg1{fill:#ffd97a}.lg2{fill:#c9a24a}
 .title h1{font-size:var(--fs-icon-lg);font-weight:900}
 .title p{color:var(--muted);margin:6px 0 0}
 .rules{font-size:var(--fs-md);margin:18px 0}
@@ -134,7 +134,7 @@ details.sec summary small{font-family:var(--font-body);font-weight:400;font-size
 .lvb small{font-size:var(--fs-2xs);font-weight:400;color:var(--muted)}.lvb.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}.lvb.on small{color:#e8c96a}
 
 /* ---- UX polish ---- */
-.hud{position:sticky;top:0;z-index:5;background:var(--c-text);margin:-14px -12px 14px;border-bottom:1px solid #000;padding:8px 12px 8px}
+.hud{position:sticky;top:0;z-index:5;background:var(--hb-bg);margin:-14px -12px 14px;border-bottom:1px solid #000;padding:8px 12px 8px}
 .hud-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .hud-top b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -2710,12 +2710,12 @@ body:has(#app>.sheet[data-dsfull][data-theme="royal"]){background:#4a3d22}
 .kx.good{background:var(--c-success-bg);color:var(--c-success-strong);border-color:var(--c-success-border)}.kx.bad{background:var(--c-danger-bg);color:var(--c-danger-strong);border-color:var(--c-danger-border)}.kx.warn{background:var(--c-warning-bg);color:var(--c-warning);border-color:var(--c-warning-border)}
 .chmore{margin-left:auto;font-size:var(--fs-xs);font-weight:700;color:var(--c-info);white-space:nowrap}
 /* แถบค่า: ดูผลก่อนยืนยัน */
-.hud .st{transition:opacity .2s ease}.hud.pving .stats .st:not(.pvon){opacity:.38}
+.hud .st{transition:opacity .2s ease}.hud.pving .stats .st:not(.pvon){opacity:.6}
 #app .hud .stats .st.pvon{position:relative;overflow:visible}.hud .st.pvg{box-shadow:0 0 0 2px #a9cfa0}.hud .st.pvb{box-shadow:0 0 0 2px #ffb0a8}
 #app .hud .st .pv{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:1;font-style:normal;font-size:var(--fs-2xs);font-weight:800;line-height:1.2;padding:1px 5px;border-radius:var(--r-pill);background:var(--c-success);color:#fff}#app .hud .st.pvb .pv{background:var(--c-danger)}
 @media (prefers-reduced-motion:no-preference){.hud .st .pv{animation:pvin .25s ease-out 1}}@keyframes pvin{from{transform:translate(-50%,5px);opacity:0}}
 .hud .pvpc{font-size:var(--fs-xs);font-weight:800;color:#f3d58a;margin-left:2px}@media(max-width:699px){#app .hud.pving .pcrow .pcbar{display:none}}@media(max-width:360px){#app .hud .pvpc{display:none}}
-.hud.pving .stats .st:not(.pvon):has(em.bad,em.warn){opacity:.6}
+.hud.pving .stats .st:not(.pvon):has(em.bad,em.warn){opacity:.75}
 /* เลขาฯ บนมือถือ: แถบเดียว */
 .sdfold{flex:0 0 auto;width:var(--tap);min-height:var(--tap);padding:0;margin:0;border:0;background:none;color:var(--theme-primary);font:inherit;font-size:var(--fs-lg);font-weight:700;cursor:pointer}
 @media(max-width:699px){
@@ -2886,7 +2886,7 @@ i.kv>b{display:block;width:9px;height:5px;background:currentColor;clip-path:poly
 .oppsheet{--c-bg:#fff4ec;--c-surface:#fffaf3;--c-surface-soft:#ffe0cc;--c-border:#f3c9a8;--c-border-strong:#8a4a10;--c-muted:#5f3a33}
 .oppsheet .secdock,.oppsheet .sacard{--c-text:#1d1915}
 body:has(#app>.opphud){background:radial-gradient(ellipse at top,#7a3a10 0%,#3a1a10 70%)}
-#app .hud.opphud{background:#8a2c00;border-bottom:3px solid #ffd97a}
+#app .hud.opphud{border-bottom:3px solid #ffd97a}
 .hud.opphud :is(.st,.ohp){background:#4a1a12;border-color:#4a1a12}
 .hud.opphud .yrpill{background:#ffd97a;color:#1d1915}
 #app .opphud .hud-top>b{display:flex;align-items:center;gap:var(--sp-2);flex:1 1 0;min-width:0}
@@ -2920,7 +2920,7 @@ body:has(#app>.opphud){background:radial-gradient(ellipse at top,#7a3a10 0%,#3a1
 /* ลำดับงานของปี (รัฐบาลและฝ่ายค้านใช้ชิ้นเดียวกัน) */
 
 /* ช่วงเลือกตั้ง: แถบด้านบนเป็นสีกรมท่าเหมือนหน้าหาเสียง (เดิมเป็นดำทองของทำเนียบ ทั้งที่ยังไม่ได้เป็นรัฐบาล) */
-#app .hud.elechud{background:color-mix(in srgb,#233f7a 72%,#14110e);border-bottom:3px solid #c9a24a}
+#app .hud.elechud{border-bottom:3px solid #c9a24a}
 #app .hud.elechud .st{background:color-mix(in srgb,#233f7a 38%,#14110e);border-color:color-mix(in srgb,#233f7a 38%,#14110e)}
 
 /* ================= b250 · ความรู้สึกแบบแอป: ปุ่มมีน้ำหนัก การ์ดทยอยลง ผลลัพธ์เด้ง สภามีจังหวะ (เล่นครั้งเดียว ปิดเมื่อผู้ใช้ลดการเคลื่อนไหว) ================= */
@@ -3089,7 +3089,8 @@ html.cutting{overflow:hidden}
 
 /* ================= b252 · แถบล่างเป็น HUD =================
    ปุ่มไปต่อของทุกหน้าอยู่ในแถบเดียวกัน ติดขอบล่าง สีคู่กับ HUD บน · ปุ่มทองคือทางไปต่อเสมอ */
-:root{--hb-bg:#1d1915;--hb-line:#c9a24a}html.elecmode{--hb-bg:#1f2f45}body:has(#app>.opphud){--hb-bg:#8a2c00;--hb-line:#ffd97a}
+/* b253: แถบบนและแถบล่างใช้สีเดียวกันจากตัวแปรนี้ที่เดียว · รัฐบาลน้ำตาลเข้มอุ่น เลือกตั้งน้ำเงิน ฝ่ายค้านส้มแดง */
+:root{--hb-bg:#3d342c;--hb-line:#c9a24a}body:has(#app>.elechud),html.elecmode body{--hb-bg:#2b4870}body:has(#app>.opphud){--hb-bg:color-mix(in srgb,#a4470a 60%,#8a2c00);--hb-line:#ffd97a}
 body :is(.confirmbar.confirmbar,.row.campfoot.campfoot){position:fixed;z-index:40;bottom:0;left:0;right:0;transform:none;width:auto;margin:0;padding:var(--sp-3) max(var(--sp-3),calc(50% - 350px)) calc(var(--sp-3) + env(safe-area-inset-bottom,0px));background:var(--hb-bg);border:0;border-top:3px solid var(--hb-line);border-radius:0;box-shadow:0 -6px 20px rgba(0,0,0,.35);color:#f3ebdc}
 body .confirmbar.confirmbar.confirmbar :is(.cbtxt,.cbfold,.cbmore>summary){color:#f3ebdc}
 #app .ch:not(.picked) .chnote{display:none}
@@ -3118,3 +3119,4 @@ body .confirmbar.confirmbar{padding-top:var(--sp-2);padding-bottom:calc(var(--sp
 body .confirmbar.confirmbar:not(.ready):has(.btn.ghost){position:static;width:auto;padding:var(--sp-3) 0 0;background:none;border:0;box-shadow:none}
 /* แถวปุ่มคู่ที่ติดล่างในหน้าต่าง ต้องมีพื้นรองเต็มแถว ไม่ให้ข้อความโผล่ในช่องระหว่างปุ่ม */
 .overlay .sgclear:has(>.btn+.btn){background:var(--theme-surface,var(--c-surface-soft));box-shadow:0 0 0 var(--sp-2) var(--theme-surface,var(--c-surface-soft))}
+#app .hud.opphud .pcrow>span{color:#ffe0cc}

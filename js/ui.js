@@ -1146,7 +1146,7 @@ function renderStart(){
   const prev=(typeof G!=='undefined'&&G&&G.name)?{name:G.name,g:G.gender,ideo:G.ideo,sec:G.sec}:null;
   try{ campSel=[]; campTab=null; yearTab='sum'; evIndex=0; }catch(e){}
   window.scrollTo(0,0);
-  $app.innerHTML = `<div class="sheet fade"><div class="title"><div class="seal">🏛️</div><h1>ทำเนียบ</h1><p>บริหารประเทศ · อิงเหตุการณ์จริง พ.ศ. 2483–2568</p></div>
+  $app.innerHTML = `<div class="sheet fade"><div class="title"><div class="seal" aria-hidden="true">${LOGO}</div><h1>ทำเนียบ</h1><p>บริหารประเทศ · อิงเหตุการณ์จริง พ.ศ. 2483–2568</p></div>
   <div class="startgoal"><div class="sgno">นายกรัฐมนตรีคนที่ <b>40</b></div><p class="playtime">⏱️ ใช้เวลาจนจบเส้นทาง (4 สมัย 16 ปี) ประมาณ 2–3 ชั่วโมง · บันทึกอัตโนมัติ ปิดแล้วกลับมาเล่นต่อได้</p><p>รับไม้ต่อจาก 39 คนก่อนหน้า พร้อมหนี้ คอร์รัปชัน และการเมืองแบ่งขั้ว</p><ul class="sglist"><li><span aria-hidden="true">🏁</span><span>อยู่ครบ <b>4 สมัย (16 ปี)</b> และ<b>นำพาประเทศไปในแบบของท่าน</b></span></li><li><span aria-hidden="true">⚠️</span><span>ถูกรัฐประหารหรือแพ้มติไม่ไว้วางใจ เส้นทางจบทันที</span></li><li><span aria-hidden="true">🗳️</span><span>ตั้งรัฐบาลครั้งแรกไม่สำเร็จ จะเป็นฝ่ายค้านก่อน 1 สมัย</span></li></ul></div>
   <div class="howto">
    <div><span>1</span><b>วางแผนต้นปี</b><small>ทำตามสัญญาหาเสียง ยกระดับเทศกาล ลงทุนโครงการ และดูสภา</small></div>
