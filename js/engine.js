@@ -28,7 +28,7 @@ function insertAfter(ev, nev){ const i=G.turnEvents.indexOf(ev); G.turnEvents.sp
 
 function coalitionEvent(first){
   const gov=G.seats.gov, need=251;
-  const cands = OPP.filter(id=>G.pty[id].h<80&&!((G.coalBan||{})[id]));
+  const cands = OPP.filter(id=>G.pty[id].h<coalAngry()&&!((G.coalBan||{})[id]));
   const combos=[];
   cands.forEach(a=>{ if(gov+G.seats[a]>=need) combos.push([a]); });
   cands.forEach((a,i)=>cands.slice(i+1).forEach(b=>{ if(gov+G.seats[a]>=need||gov+G.seats[b]>=need) return; if(gov+G.seats[a]+G.seats[b]>=need) combos.push([a,b]); }));
@@ -44,7 +44,7 @@ function coalitionEvent(first){
   opts.push({t:`ซื้อตัว ส.ส. งูเห่าจากทุกพรรคให้พอ ${need} เสียง`,k:'grey',pc:0,cobra:true,fx:{cor:14,cash:-5,law:-6},h:'งูเห่าเลื้อยเต็มสภา!',r:'ได้เสียงข้างมากแบบเปราะบาง ทุกพรรคเกลียดท่านมากขึ้น',pty:{old:{h:6},con:{h:6},popu:{h:6},mil:{h:6}}});
   opts.push({t:`ตั้งรัฐบาลเสียงข้างน้อย (${gov} เสียง)`,k:'law',pc:0,coal:[],fx:{stab:-15},h:'รัฐบาลเสียงข้างน้อย!',r:'ทุกร่างกฎหมายต้องลุ้น และฝ่ายค้านพร้อมยื่นไม่ไว้วางใจทุกเมื่อ'});
   return {id:'coal'+G.year+Math.random(),cat:'จัดตั้งรัฐบาล',yr:first?'หลังเลือกตั้ง':'การเมืองในสภา',title:first?'จัดตั้งรัฐบาลผสม':'ต่อรองตั้งรัฐบาลผสม',
-    d:`พรรคของท่านได้ ${gov} จาก 500 ที่นั่ง ยังไม่ถึง ${need} เสียงที่ต้องใช้ ต้องดึงพรรคอื่นมาร่วมรัฐบาล (พรรคที่โกรธท่านเกิน 80 จะไม่ยอมคุย)`,c:opts,system:true,coalUI:1};
+    d:`พรรคของท่านได้ ${gov} จาก 500 ที่นั่ง ยังไม่ถึง ${need} เสียงที่ต้องใช้ ต้องดึงพรรคอื่นมาร่วมรัฐบาล (พรรคที่ไม่พอใจท่านตั้งแต่ ${coalAngry()} ขึ้นไปจะไม่ยอมคุย)`,c:opts,system:true,coalUI:1};
 }
 function ncMaterial(){
   const seen=new Set(), out=[];
@@ -2908,7 +2908,7 @@ function elecStart(d){ const first=G.year===1&&G.preElection; let q;
   return start(); }
 function elecFinish(){ const M=G.elecMode; G.elecMode=null; delete G._agOn; if(typeof document!=='undefined') document.documentElement.classList.remove('elecmode'); G.turnEvents=M.saved||[]; evIndex=0; yearTab='sum';
   if(G.over) return renderEnd(); carCheck(); if(!M.first) termSnap(); G.firstOffice=M.first?1:0; renderYear(M.d); window.scrollTo({top:0}); }
-function lostElec(){ const gov=G.seats.gov; const opp=OPP.map(id=>G.seats[id]||0); const big=Math.max(...opp); if(gov<110) return true; if(gov>=170||big<=gov) return false;
+function lostElec(){ if(typeof reElecOut==='function'&&reElec()) return !!reElecOut(); const gov=G.seats.gov; const opp=OPP.map(id=>G.seats[id]||0); const big=Math.max(...opp); if(gov<110) return true; if(gov>=170||big<=gov) return false;
   const c=OPP.filter(id=>G.pty[id]&&G.pty[id].h<80).sort((a,b)=>(G.seats[b]||0)-(G.seats[a]||0)).slice(0,3).reduce((a,id)=>a+(G.seats[id]||0),0); return gov+c<251; }
 /* ---- 181) ความนิยมและภาพลักษณ์ท้ายสมัยมีผลกับคะแนนเลือกตั้งสมัยถัดไป ---- */
 function termEndBonus(){ return Math.round(((G.s.pop-50)*.06+(G.s.img-50)*.06)*10)/10; }
@@ -3627,7 +3627,7 @@ function sumAlerts(){ const tb=$app.querySelector('.tabbody'); if(!tb) return;
 
 /* ---- 3/5/6) วาระจัดตั้งรัฐบาล: ที่นั่งเป็นแถบ · ตัวเลือกจัดรูปแบบเดียวกับวาระอื่น ไม่ซ้ำข้อมูล · บอกว่าเงินคลังคืองบตามเงื่อนไขพรรคร่วม ---- */
 function seatBars(){ const L=['gov',...OPP].map(id=>[id,G.seats[id]||0]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
-  return `<div class="pollbars seatbars"><div class="dlabel">🏛️ ผลที่นั่ง ส.ส. (ต้องได้ 251 จาก 500 เพื่อตั้งรัฐบาล)</div>${L.map(([id,v])=>`<div class="pbrow ${id==='gov'?'me':''}"><span>${PT[id].icon} ${PT[id].name}${G.pty&&G.pty[id]&&G.pty[id].h>=80&&id!=='gov'?' <small class="nok">ไม่คุยด้วย</small>':''}</span><div class="pbtrack"><i style="width:${Math.round(v/500*100*2)}%;background:${PT[id].color||'#888'}"></i></div><b>${v}</b></div>`).join('')}</div>`; }
+  return `<div class="pollbars seatbars"><div class="dlabel">🏛️ ผลที่นั่ง ส.ส. (ต้องได้ 251 จาก 500 เพื่อตั้งรัฐบาล)</div>${L.map(([id,v])=>`<div class="pbrow ${id==='gov'?'me':''}"><span>${PT[id].icon} ${PT[id].name}${G.pty&&G.pty[id]&&G.pty[id].h>=coalAngry()&&id!=='gov'?' <small class="nok">ไม่คุยด้วย</small>':''}</span><div class="pbtrack"><i style="width:${Math.round(v/500*100*2)}%;background:${PT[id].color||'#888'}"></i></div><b>${v}</b></div>`).join('')}</div>`; }
 function coalOpts(ev){ const box=$app; ev.c.forEach((c,i)=>{ const b=box.querySelector(`.ch[data-i="${i}"]`); if(!b||b._co) return; b._co=1;
     if(c.coal&&c.coal.length){ const D=coalDemands(c.coal); const seats=G.seats.gov+c.coal.reduce((a,id)=>a+(G.seats[id]||0),0);
       const rows=c.coal.map(id=>{ const post=Object.keys(D).find(p=>D[p]===id); return `<li><div class="chlh"><b>${PT[id].icon} ${PT[id].name}</b><small>${G.seats[id]||0} ที่นั่ง</small></div>${post?`<span class="chseat">🪑 ได้ ${POSTS.find(P=>P.id===post).n}</span>`:''}<span class="chcond">📝 ${esc(DEMAND[id].t.replace(/^ขอ/,''))}</span>${demandFxLine(id)}</li>`; }).join('');
