@@ -2796,7 +2796,7 @@ body:has(#app>.opphud){background:radial-gradient(ellipse at top,#7a3a10 0%,#3a1
 .hud .ptyname{white-space:nowrap}.opphud .ptyname{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:359px){.hud.opphud .ohpi{display:none}}.hud .ohp{cursor:pointer}.hud .ohp:focus-visible{outline:2px solid #f2a33a;outline-offset:1px}
 #app .oppsheet .ytwrap{background:var(--c-bg);margin-top:var(--sp-3);-webkit-backdrop-filter:none;backdrop-filter:none}
-.oppsheet .tab.on{background:#b45309;border-color:#b45309}
+.oppsheet .tab.on{color:#fff;background:#b45309;border-color:#b45309}
 #app .oppsheet :is(.btn.cta,.btn.red,.btn.mbtn):not(:disabled,.secdock .btn){background:#b45309;border-color:#b45309;color:#fff}
 .oppsheet .oppbar.of60{position:relative}.oppsheet .oppbar.of60::after{content:'';position:absolute;left:60%;top:-3px;bottom:-3px;width:2px;background:var(--theme-text)}
 #app .oppsheet .ofnum,.oppsheet .ofnum{margin:var(--sp-1) 0 var(--sp-2);font-size:var(--fs-xs);line-height:1.5;min-height:0;color:var(--theme-muted)}
@@ -2965,7 +2965,7 @@ html.cutting{overflow:hidden}
 @keyframes csign{0%{transform:translateY(190px)}}
 @keyframes clink{0%{opacity:1}}
 @keyframes cslump{0%{transform:rotate(0)}}
-@media (prefers-reduced-motion:reduce){.cut,.cut *,.cutend .cutsvg *{animation:none}}
+@media (prefers-reduced-motion:reduce){.cut,.cut.cut.cut.cut *,.cutend.cutend.cutend .cutsvg *,.endart.endart.endart.endart *{animation:none}}
 
 /* b251 · อ่านสถานการณ์การซัก และเหตุผลของปุ่มเล็กที่กดไม่ได้ */
 .invmood{margin:var(--sp-3) 0;padding:var(--sp-3);border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface)}.invmood b{font-size:var(--fs-lg)}.invmood p{margin:var(--sp-1) 0 0;font-size:var(--fs-base);line-height:1.6}.invmood.m-up{border-left-color:var(--c-success)}.invmood.m-down{border-left-color:var(--c-danger)}
@@ -3105,9 +3105,9 @@ html{background-color:var(--hb-bg)}
 body .row.campfoot.campfoot{transition:transform .26s var(--mo-ease),visibility 0s}body .row.campfoot.campfoot:not(.ready){transform:translateY(110%);visibility:hidden}
 @media (prefers-reduced-motion:reduce){body .row.campfoot.campfoot{transition:none}}
 /* ท้ายหน้าต่างยาว */
-.overlay>.sheet.sheet>.popfoot.popfoot{position:sticky;bottom:var(--ovb,0px)!important;z-index:6;box-sizing:border-box;width:auto;margin:var(--sp-4) calc(-1*var(--pfx)) 0!important;padding:var(--sp-3) var(--pfx) calc(var(--sp-4) + env(safe-area-inset-bottom,0px))!important;border:0!important;border-top:1px solid var(--theme-card-border,var(--c-border))!important;border-radius:0;background:var(--theme-sheet-end,var(--paper))!important;box-shadow:0 -10px 18px -12px rgba(0,0,0,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
+.overlay>.sheet.sheet>.popfoot.popfoot{position:sticky;bottom:var(--ovb,0px)!important;z-index:6;box-sizing:border-box;width:auto;margin:var(--sp-4) calc(-1*var(--pfx)) 0!important;padding:var(--pf-t,var(--sp-3)) var(--pfx) calc(var(--pf-b,var(--sp-4)) + env(safe-area-inset-bottom,0px))!important;border:0!important;border-top:1px solid var(--theme-card-border,var(--c-border))!important;border-radius:0;background:var(--theme-sheet-end,var(--paper))!important;box-shadow:0 -10px 18px -12px rgba(0,0,0,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
 .overlay>.sheet.sheet>.popfoot.popfoot.last{margin-bottom:calc(-1*var(--pfb))!important;border-radius:0 0 var(--r-2xl) var(--r-2xl)}
-.overlay>.sheet>.popfoot .btn{position:static;margin-top:0!important;margin-bottom:0!important;box-shadow:none!important}.overlay>.sheet>.popfoot>*+.btn.u-w100{margin-top:var(--sp-3)!important}.overlay>.sheet>div.popfoot>.btn:only-child{width:100%}
+.overlay>.sheet>.popfoot .btn{position:static;margin-top:0!important;margin-bottom:0!important;box-shadow:none!important}.overlay>.sheet>.popfoot>*+.btn.u-w100{margin-top:var(--pf-gap,var(--sp-3))!important}.overlay>.sheet>div.popfoot>.btn:only-child{width:100%}
 /* ลำดับและจังหวะช่องไฟในหัวข้อของทุกแท็บ */
 #app .tabbody>.yslead{margin:0 0 var(--sp-2);font-size:var(--fs-sm);line-height:1.6}
 #app .tabbody .ord>:not(summary,.moretog,.whyno){margin-top:0;margin-bottom:0}#app .tabbody .ord>:not(summary)+:not(.moretog,.whyno){margin-top:var(--sp-3)}#app .tabbody .ord>summary+*{margin-top:var(--sp-2)}
@@ -3208,3 +3208,39 @@ body .row.campfoot.campfoot{transition:transform .26s var(--mo-ease),visibility 
 
 /* b260 · แถบย้อมสีขอบบนของ iPhone (#toptint) หนา 6px ทับขอบบนของแคปซูล แถวแรกของแถบบนจึงต้องเริ่มต่ำกว่านั้น */
 @media (max-width:700px){#app .hud{padding-top:var(--sp-2)}}
+
+/* b261 · มือถือแนวนอน: จอสูงแค่ราว 390px แถบค้าง 4–5 ชั้นเคยกินจอ 75–87% จนกดอะไรไม่ถึง · เหลือค้างแค่แถบบนหนึ่งแถวกับปุ่มหลัก ที่เหลือเลื่อนไปกับหน้า */
+@media (max-height:520px) and (min-width:560px){
+ #app .ytwrap.ytwrap,#app .tabbody .tabdiv.tabdiv,#app .tabbody>.catnav.tabnav.tabnav,#app .tabbody>details[open]>summary,#app .tabbody>.honlist>details[open]>summary,#app .csrch.csrch{position:static}
+ #app .ytwrap.ytwrap.ytwrap,#app .csrch.csrch.csrch{background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+ #app .secdock.secdock{position:static;margin-top:var(--sp-5)}
+ #app .hud .ohpol.ohpol{display:none}
+ #app .hud .pcrow button.seatmini.seatchip.seatchip{min-width:max-content}
+ #app .hud.hud:not(.xs) .hud-top{flex-wrap:nowrap}#app .hud.hud:not(.xs) .hud-top>b{flex:1 1 0;min-width:0;white-space:nowrap}
+ #app .hud.hud.hud:not(.xs):not(.opphud) .stats{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--sp-1)}
+ .overlay.overlay{padding-top:var(--sp-3);padding-bottom:var(--sp-3)}
+ #app>.sheet.sheet>:is(#nx,#oppnext,#oppnx,#oppro),#app>.sheet.sheet>.opside>:is(#oppnx,#oppgo,#oppro,#invback){min-height:44px;padding-top:var(--sp-1);padding-bottom:var(--sp-1)}
+ .overlay>.sheet.sheet>.popfoot.popfoot.popfoot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);--pf-t:var(--sp-2);--pf-b:var(--sp-2);--pf-gap:0px}
+ .overlay>.sheet>.popfoot.popfoot>*{flex:1 1 50%;min-width:0;margin:0}
+ .overlay>.sheet>.popfoot.popfoot>.btn{flex:1 1 34%;width:auto;margin:0;min-height:44px;padding-top:var(--sp-1);padding-bottom:var(--sp-1)}
+ body .confirmbar.confirmbar.confirmbar{padding-top:var(--sp-1);padding-bottom:var(--sp-1)}
+}
+
+/* b261 · จอแคบ 320px: ป้ายกล่องสรุปตัดด้วยจุดไข่ปลา อ่านไม่ครบ ให้ขึ้นบรรทัดใหม่แทน · ชื่อพรรคฝั่งค้านขึ้นแถวเต็มแบบฝั่งรัฐบาล */
+@media (max-width:360px){
+ .yskpi small{white-space:normal;line-height:1.35;text-wrap:balance}
+ #app .opphud.hud:not(.xs) .hud-top{flex-wrap:wrap;row-gap:var(--sp-1)}#app .opphud.hud:not(.xs) .hud-top>b{flex:1 1 100%}
+}
+/* b261 · นาฬิกาชิงตั้งรัฐบาลค้างอยู่บนจอ เคยสูงจนบังการ์ดพรรคที่ต้องเลือก บนมือถือจึงย่อเหลือแถวเดียวกับเส้นเวลา */
+@media (max-width:480px),(max-height:700px){
+ .coaltimer{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:var(--sp-2)}
+ .coaltimer .coalban{padding:var(--sp-1) var(--sp-2)}.coaltimer .coalban b{font-size:var(--fs-sm)}.coaltimer .coalcount b{font-size:var(--fs-3xl)}
+ .coaltimer>small,.coaltimer .shake{display:none}.coaltimer .oppbar{grid-column:1/-1}
+}
+@media (max-height:520px) and (min-width:560px){.coaltimer .oppbar{display:none}}
+/* b261 · หัวหน้าต่างเลขาฯ เว้นที่ให้ปุ่มปิด ชื่อยาวไม่ลอดใต้ปุ่ม */
+.overlay.samodal>.sheet .pmhead>div{padding-right:calc(var(--tap) + 4px)}
+@media (max-width:360px){#app .hud:not(.xs) .hud-top{flex-wrap:wrap}#app .hud:not(.xs) .hud-top>b{flex:1 1 100%}}
+/* หัวหนังสือพิมพ์บนมือถือ: ชื่อฉบับเต็มแถว วันที่กับภาคอยู่แถวล่าง ไม่บีบเป็นคอลัมน์ */
+@media (max-width:480px){.mast{flex-wrap:wrap}.mast>b{order:-1;flex:1 1 100%;text-align:center}.mast>:not(b):last-child{text-align:right}}
+@media (min-width:561px){.endart{height:300px}.endart .cutsvg{overflow:visible}}

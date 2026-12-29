@@ -1327,7 +1327,7 @@ function runMilGov(){ G.milGov=(G.milGov??40)+((40-(G.milGov??40))*0.05) - (G.s.
 /* ===================== เลือกตั้งออนไลน์ ===================== */
 function evoteParts(){ const des=(G.dev&&G.dev.des)||50, b=G.bureau||50, ai=G.newMin.includes('nai');
   return [['ฐานเริ่มต้น',40,true,null,''],
-   ['ระดับพัฒนากระทรวงดิจิทัล',Math.round((des-50)/60*100),des>=60,'bud|💰',`ตอนนี้ ${Math.round(des)} · ตั้งงบกระทรวงดิจิทัลเป็น "เพิ่ม/ทุ่ม" ทุกปี +1 ระดับพัฒนา = +1.7%`],
+   ['ระดับพัฒนากระทรวงดิจิทัล',Math.round((des-50)/60*100),des>=60,'bud|💰',`ตอนนี้ ${Math.round(des)} · ตั้งงบกระทรวงดิจิทัลเป็น "เพิ่ม/ทุ่ม" ทุกปี +1 ระดับพัฒนา เพิ่มโอกาส +1.7%`],
    ['ประสิทธิภาพระบบราชการ',Math.round((b-50)/150*100),b>=60,'cab|🏢',`ตอนนี้ ${Math.round(b)} · ปฏิรูปราชการและเลือกรัฐมนตรีมืออาชีพ`],
    ['มีกระทรวงปัญญาประดิษฐ์และเทคโนโลยีอนาคต',ai?12:0,ai,'bud|➕',ai?'ตั้งแล้ว':'ตั้งได้ในแท็บงบ ส่วนตั้งกระทรวงใหม่ +12%']]; }
 function evoteChance(){ return Math.max(.2,Math.min(.95,evoteParts().reduce((a,p)=>a+p[1],0)/100)); }
@@ -3646,8 +3646,10 @@ function alignFmt(o){ let ev=null; try{ ev=alignEvent(true); }catch(e){} o.query
 
 /* ---- 12/16) แถวที่เลื่อนข้างได้ทุกจุด: ขอบฝั่งที่ยังมีของจางลง + ขยับให้ดูครั้งแรก (เหมือนกันทุกจอ) ---- */
 /* b214 · B03-T2/T4: แถบชิปหมวด (catnav) แยกเป็น "กรอบ" (พื้นทึบ ติดหัวจอได้) กับ "แถวเลื่อน" ด้านใน (มีเงาจางบอกว่ามีต่อ) · เดิมเงาจาง (mask) ใส่ที่กรอบ ทำให้พื้นหลังกรอบโปร่งตาม เนื้อหาด้านหลังโผล่ทะลุตอนเลื่อนจอ */
-function hsInit(el){ if(!el||el._hs) return; el._hs=1; if(el.classList.contains('catnav')){ let row=el.querySelector(':scope > .hsrow'); if(!row){ row=document.createElement('div'); row.className='hsrow'; [...el.children].filter(c=>c.tagName!=='SMALL').forEach(c=>row.appendChild(c)); el.appendChild(row); } el.classList.add('hswrap'); el=row; el._hs=1; } el.classList.add('hs'); const upd=()=>{ const max=el.scrollWidth-el.clientWidth; el.classList.toggle('hs-l',el.scrollLeft>4); el.classList.toggle('hs-r',el.scrollLeft<max-4); }; el.addEventListener('scroll',upd,{passive:true}); window.addEventListener('resize',upd); upd(); setTimeout(upd,200);
+function hsInit(el){ if(!el||el._hs) return; el._hs=1; if(el.classList.contains('catnav')){ let row=el.querySelector(':scope > .hsrow'); if(!row){ row=document.createElement('div'); row.className='hsrow'; [...el.children].filter(c=>c.tagName!=='SMALL').forEach(c=>row.appendChild(c)); el.appendChild(row); } el.classList.add('hswrap'); el=row; el._hs=1; } el.classList.add('hs'); const upd=()=>{ const max=el.scrollWidth-el.clientWidth; el.classList.toggle('hs-l',el.scrollLeft>4); el.classList.toggle('hs-r',el.scrollLeft<max-4); }; el.addEventListener('scroll',upd,{passive:true}); el._hsu=upd; upd(); setTimeout(upd,200);
   try{ const k='pm_hsnudge_'+(el.id||el.className.split(' ')[0]); if(el.scrollWidth>el.clientWidth+8&&!sessionStorage.getItem(k)){ sessionStorage.setItem(k,'1'); setTimeout(()=>{ const x=el.scrollLeft; el.scrollTo({left:x+48,behavior:'smooth'}); setTimeout(()=>el.scrollTo({left:x,behavior:'smooth'}),550); },700); } }catch(e){} }
+/* b261 · ตัวฟังย่อขยายจอตัวเดียวทั้งหน้า เดิมผูกใหม่ทุกครั้งที่วาดหน้า แถวเก่าที่ลบไปแล้วจึงค้างในหน่วยความจำ */
+if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('resize',()=>document.querySelectorAll('.hs').forEach(e=>e._hsu&&e._hsu()));
 function hsAll(){ document.querySelectorAll('#ytabs, .catnav.catrow').forEach(hsInit); }
 
 /* ---- 13) สัญญาหาเสียง: แถวที่เสนอร่างได้อยู่บนสุด · แถวที่มีแค่ปุ่มไปแท็บอื่นอยู่ถัดไป · ที่เสร็จแล้วอยู่ล่าง ---- */
@@ -3666,7 +3668,7 @@ function actTidy(){ $app.querySelectorAll('.tabbody .mcard').forEach(c=>{ if(c._
 function secTheme(){ $app.querySelectorAll('.sechint, .hsug, .advr, .advhead').forEach(p=>{ if(!p.matches('.tipln')&&/เลขาฯ|แนะนำ/.test(p.textContent)&&/เลขา|🧑‍💼|👩‍💼/.test(p.textContent)) p.classList.add('secnote'); }); }
 /* b237 · ทิปทุกแบบใช้หน้าตาเดียวกัน: พื้นฟ้าอ่อน + ป้าย "💡 ทิป" · บรรทัดที่ขึ้นต้นด้วย 💡 และไม่ได้มาจากเลขาฯ กลายเป็นแถบทิปแบบเดียวกัน */
 /* b247 · บรรทัดทิปในหัวข้อ: ไม่เป็นกล่องแทรกในเนื้อหาอีก เก็บข้อความไว้เป็นหมุด แล้ว tipFloat ยกขึ้นลอยเมื่อผู้เล่นเปิดหัวข้อนั้นครั้งแรก */
-function tipLines(){ document.querySelectorAll('.sechint,.promnote').forEach(p=>{ if(p.dataset.tl||p.closest('.coach,.ssb,.sait')) return; const f=p.firstChild; if(!f||f.nodeType!==3||!/^\s*💡/.test(f.data)) return; p.dataset.tl='1'; if(/เลขา/.test(p.textContent.slice(0,40))) return; f.data=f.data.replace(/^\s*💡\s*(แนะนำ:\s*)?/,''); if(p.closest('.overlay')||!p.closest('#app .tabbody')){ return; } const m=document.createElement('i'); m.className='tipmk'; m.hidden=true; m.dataset.t=p.textContent.trim(); p.replaceWith(m); }); }
+function tipLines(){ document.querySelectorAll('.sechint,.promnote').forEach(p=>{ if(p.dataset.tl||p.closest('.coach,.ssb,.sait')) return; const f=p.firstChild; if(!f||f.nodeType!==3||!/^\s*💡/.test(f.data)) return; p.dataset.tl='1'; if(/เลขา/.test(p.textContent.slice(0,40))) return; f.data=f.data.replace(/^\s*💡\s*(แนะนำ:\s*)?/,''); if(p.closest('.overlay')||!p.closest('#app .tabbody')){ return; } const m=document.createElement('i'); m.className='tipmk'; m.hidden=true; m.dataset.t=p.textContent.trim(); const nb=p.nextElementSibling; if(nb&&nb.matches('.moretog:not(.flbtn,.cdtog)')) nb.remove(); /* b261 · ข้อความย้ายไปเป็นคำแนะนำแล้ว ปุ่มอ่านต่อของมันต้องไปด้วย ไม่งั้นเหลือปุ่มที่กดแล้วไม่มีอะไรเกิดขึ้น */ p.replaceWith(m); }); }
 const tipRead=()=>{ try{ return JSON.parse(localStorage.getItem('pm_tipln')||'{}'); }catch(e){ return {}; } }, tipId=t=>'k'+hsh(String(t).replace(/[\d\s.,%–−+-]/g,''));
 if(typeof document!=='undefined'&&document.addEventListener) document.addEventListener('toggle',()=>{ try{ tipFloat(); }catch(e){} },true); /* กางหัวข้อไม่ได้เปลี่ยนโครงหน้า จึงต้องฟังเอง */
 /* ทิปทุกชนิดในหน้าปี: ลอยเหนือข้อมูลทีละอัน · กด เข้าใจแล้ว แล้วไม่กลับมาอีก · ไม่ซ้อนกับหน้าต่างอื่นหรือจุดที่เลขาฯ กำลังชี้ */
