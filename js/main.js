@@ -4838,7 +4838,14 @@ function rcWeak(){ const R=oppRC(); return R?R.part.filter(p=>p.h<40):[]; }
 function rcBonus(){ return Math.min(.15,rcWeak().length*.05); }
 function rcName(id){ return PT[id]?PT[id].name:id; }
 function invGroup(id){ const g=INV_GX[id]||INV_GCAT[PCAT[id]]||'biz'; return GROUPS.find(x=>x.id===g)||GROUPS[0]; }
-oppFallP=(function(prev){ return function(A){ return prev(A)+rcBonus(); }; })(oppFallP);
+/* b260 · โอกาสล้มรัฐบาลมาจากสิ่งที่ผู้เล่นเห็นและลงมือเปลี่ยนได้ทุกข้อ ไม่ใช่ลูกเต๋าลอยๆ
+   เดิมคะแนนนิยมกับจำนวนเสียงของรัฐบาลไม่มีผลเลย · จุดกลาง (นิยม 30 · 222 เสียง) มาจากค่ากลางตอนยื่นจริงใน 300 รอบจำลอง โอกาสเฉลี่ยรวมจึงเท่าเดิม (docs/BALANCE_P3.md) */
+function oppGovSeats(){ const R=oppRC(); return R?(G.seats[R.lead]||0)+R.part.reduce((a,p)=>a+(G.seats[p.id]||0),0):222; }
+function oppFallParts(A){ const c=(v,m)=>Math.max(-m,Math.min(m,v)), O=G.opp, n=A.invBoost||0, w=rcWeak().length, s=oppGovSeats(), gp=Math.round(O.govPop), L=[{v:.2,t:'มีหลักฐานยื่นต่อสภา'}];
+  if(n) L.push({v:Math.min(.15,n*.05),t:`ซักในสภาได้ผล ${n} ครั้ง`}); if(w) L.push({v:rcBonus(),t:`พรรคร่วมระหองระแหง ${w} พรรค`});
+  L.push({v:Math.round(c((30-gp)/200,.1)*100)/100,t:`ความนิยมรัฐบาล ${gp}`}); L.push({v:Math.round(c((222-s)/400,.08)*100)/100,t:`รัฐบาลมี ${s} เสียง`}); return L; }
+oppFallP=function(A){ return Math.max(.05,Math.min(.55,Math.round(oppFallParts(A).reduce((a,x)=>a+x.v,0)*100)/100)); };
+function oppFallHtml(A){ return `<div class="deltas">${oppFallParts(A).filter(x=>Math.round(x.v*100)).map(x=>`<span class="d ${x.v>0?'good':'bad'}">${esc(x.t)} ${x.v>0?'+':'−'}${Math.abs(Math.round(x.v*100))}%</span>`).join('')}</div>`; }
 /* ผลต่อพรรคร่วมและกลุ่มผลประโยชน์ คิดพร้อมผลการซัก (ครั้งเดียว) */
 invResolve=(function(prev){ return function(k){ const O=G.opp, A=O&&O.aud[k], before=A&&A.inv; if(!before||before.step!=='resp'||before.done) return null; const own=invOwner(A,k), R=oppRC(), rp0={...G.rp};
   const inv=prev(k); if(!inv) return inv; const oid=inv.out.id, hurt={controversy:-14,govcred:-10,admit:-5,oppcred:-6,corrective:-3}[oid]||0, help={defend:3,overreach:5}[oid]||0, x={party:own,coal:[],grp:null,reg:[]};
@@ -5708,3 +5715,14 @@ flowAfter('electionSeats','seatFix',function(R){ if(R&&R.tot) seatFix(R.tot); })
 flowAfter('choose','elecLostText',function(r,ev,ch){ if(!r||!ch||ch.elec===undefined||!/^(lost|neverpm)$/.test(G.over||'')) return; r.h=`📉 แพ้การเลือกตั้ง: พรรคของท่านได้ ${G.seats.gov} ที่นั่ง ตั้งรัฐบาลไม่สำเร็จ`; if(r.r) r.r=String(r.r).replace(/^[^·]*ต้องหาพรรคร่วมให้ได้ 251[^·]*(?:· )?/,''); });
 /* วาระอนุมัติ พ.ร.ก. ที่ถูกเลื่อนข้ามปีมากกว่าหนึ่งครั้งเคยโผล่ซ้ำในปีเดียวกัน: ปีหนึ่งมีได้วาระเดียว รวมยอดเงินกู้ที่ค้างทั้งหมด */
 flowAfter('buildTurn','decreeOne',function(){ const E=G.turnEvents||[], D=E.filter(e=>e&&e.decreeVote); if(D.length<2) return; const i=E.indexOf(D[0]); G.turnEvents=E.filter(e=>!D.includes(e)); if((G.decreeP||[]).length) G.turnEvents.splice(i,0,decreeEvent()); });
+/* ================= b260 · การ์ดที่เลือกต้องไม่จมใต้แถบยืนยัน =================
+   ต้นเหตุ: แตะแล้วการ์ดยืดเพื่อบอกรายละเอียด และแถบล่างเพิ่งเลื่อนขึ้นมา ส่วนล่างของการ์ดจึงไปอยู่หลังแถบ · วัดหลังทั้งสองอย่างนิ่งแล้วค่อยเลื่อนเท่าที่ขาด */
+const PICKSEL='.ch.picked,.opt.sel,.opt.on,.cchip.on,.pmo.on,.topt.on,.plcard.on,.advb.on,.vcard.on,.sropt.on,.hcard.sel,.qzo.picked';
+function pickShow(c){ if(!c||!c.isConnected) return; const ov=c.closest('.overlay'), scope=ov||document, F=[...scope.querySelectorAll('.popfoot,.confirmbar.ready,.campfoot,.cabsum,.bidsum,.stickfoot')].filter(x=>!x.contains(c)&&x.offsetHeight&&(!ov?!x.closest('.overlay'):1)); if(!F.length) return;
+  const r=c.getBoundingClientRect(), ft=Math.min(innerHeight,...F.map(x=>x.getBoundingClientRect().top).filter(t=>t>innerHeight*.35)); let top=8; if(!ov){ const h=document.querySelector('#app .hud'); if(h) top=h.getBoundingClientRect().bottom+8; }
+  let d=r.bottom+14-ft; if(d<=0) return; d=Math.min(d,r.top-top); if(d<=1) return; let s=c.parentElement; while(s&&s!==document.body&&!(s.scrollHeight>s.clientHeight+2&&/auto|scroll/.test(getComputedStyle(s).overflowY))) s=s.parentElement;
+  const o={top:d,behavior:Motion.reduced()?'auto':'smooth'}; (s&&s!==document.body?s:window).scrollBy(o); }
+if(typeof document!=='undefined') document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('.ch,.opt,.cchip,.pmo,.topt,.plcard,.advb,.vcard,.sropt,.hcard,.qzo'); if(!c) return; const cs='.ch,.opt,.cchip,.pmo,.topt,.plcard,.advb,.vcard,.sropt,.hcard,.qzo', box=()=>[...document.querySelectorAll('.overlay')].pop()||document.querySelector('#app'), ix=[...box().querySelectorAll(cs)].indexOf(c); [90,380,760].forEach(t=>setTimeout(()=>{ const n=c.isConnected?c:ix<0?null:box().querySelectorAll(cs)[ix]; /* บางหน้าต่างวาดใหม่ทั้งใบหลังแตะ จึงหาการ์ดเดิมจากลำดับ */ if(n&&n.matches(PICKSEL)) pickShow(n); },t)); },true); /* ฟังก่อนปุ่มทำงาน เพราะบางหน้าต่างวาดใหม่ทันที ลำดับเดิมจะหาย */
+/* แถบล่างสูงขึ้นทีหลัง (เปิดประชาพิจารณ์ หรือข้อความสรุปยาวขึ้น) การ์ดที่เลือกไว้ต้องขยับหนีขึ้นด้วย */
+if(typeof document!=='undefined'&&typeof ResizeObserver!=='undefined'){ const seen=new WeakMap(); const RO=new ResizeObserver(L=>L.forEach(x=>{ const f=x.target, h=f.offsetHeight, h0=seen.get(f)||0; seen.set(f,h); if(h&&f.matches('.confirmbar')) document.documentElement.style.setProperty('--cbar',h+'px'); /* เผื่อที่ท้ายหน้าให้การ์ดใบสุดท้ายเลื่อนพ้นแถบได้ */ if(!h||h<=h0+4||!h0) return; const sc=f.closest('.overlay')||document.querySelector('#app'), c=[...sc.querySelectorAll(PICKSEL)].filter(y=>y.offsetHeight&&!f.contains(y)); const ft=f.getBoundingClientRect().top, n=c.filter(y=>{ const r=y.getBoundingClientRect(); return r.top<ft+h-h0&&r.bottom>ft; }).pop(); if(n) pickShow(n); }));
+ domWatch('footGrow',()=>document.querySelectorAll('.popfoot,.confirmbar,.cabsum,.bidsum,.campfoot').forEach(f=>{ if(!f._fg){ f._fg=1; RO.observe(f); } })); }
