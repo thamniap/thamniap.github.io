@@ -38,7 +38,7 @@ function flowRekey(){ const F=G.flow; if(!F||F.kv2) return; (F.items||[]).forEac
 function flowOf(n){ const cur=globalThis[n]; if(cur&&cur._flow) return cur._flow;
  const F={n,lv:[{id:'base',w:cur,b:[],a:[]}]};
  F.run=(i,me,args)=>{ const v=F.lv[i]; for(let k=v.b.length-1;k>=0;k--) v.b[k].fn.apply(me,args); const r=v.w.apply(me,args); for(let k=0;k<v.a.length;k++) v.a[k].fn.call(me,r,...args); return r; };
- const g=function(...a){ return F.run(F.lv.length-1,this,a); }; g._flow=F; globalThis[n]=g; return F; }
+ const g=function(...a){ return F.run(F.lv.length-1,this,a); }; g._flow=F; g.toString=()=>F.lv.map(v=>[...v.b,{fn:v.w},...v.a].map(s=>String(s.fn)).join('\n')).join('\n'); /* อ่านซอร์สรวมทุกขั้นได้ */ globalThis[n]=g; return F; }
 function flowAdd(n,id,o){ const F=flowOf(n); if(F.lv.some(v=>v.id===id||v.b.concat(v.a).some(s=>s.id===id))) throw new Error('FLOW ชื่อขั้นซ้ำ '+n+'/'+id); o(F); }
 function flowBefore(n,id,fn){ flowAdd(n,id,F=>F.lv[F.lv.length-1].b.push({id,fn})); }
 function flowAfter(n,id,fn){ flowAdd(n,id,F=>F.lv[F.lv.length-1].a.push({id,fn})); }

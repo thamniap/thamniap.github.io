@@ -11,11 +11,6 @@ function errRec(kind,msg,stack){ try{ msg=String(msg||'').slice(0,220); if(!msg|
 async function errFlush(){ if(!_errDb||_errBusy||!_errUid) return; _errBusy=true; try{ const L=errGet(), fresh=L.filter(r=>!r.sent); if(fresh.length&&_errSent<8){ const ref=_errDb.doc('errlog/'+_errUid); let rows=[]; try{ const sn=await ref.get(); if(sn.exists&&sn.data()&&Array.isArray(sn.data().rows)) rows=sn.data().rows.slice(); }catch(e){}
   fresh.slice(0,8-_errSent).forEach(r=>{ const {sent,...row}=r; rows.push(row); r.sent=1; _errSent++; }); await ref.set({rows:rows.slice(-20),at:Date.now()}); errPut(L); } }catch(e){} _errBusy=false; }
 
-function polls(){
-  const sh={gov:0,old:0,con:0,popu:0,mil:0};
-  REGIONS.forEach(R=>{ const r=regionShares(R.id,0); for(const k in r) sh[k]+=r[k]*R.seats/500; });
-  return sh;
-}
 function seatsFrom(sh){
   const ids=['gov',...OPP], seats={}; let sum=0;
   const raw=ids.map(id=>({id, v:500*sh[id]/100}));
@@ -683,10 +678,6 @@ function budgetFailEvent(){
    {t:'ยื่นร่างเดิมที่จัดไว้อีกครั้ง พร้อมล็อบบี้ ส.ส. เพิ่ม (โอกาสผ่านสภา +10%)',k:'tech',pc:10,bb2:'same',fx:{},h:'',r:''}]};
 }
 function facReact(k){ FACS.forEach(f=>{ if(f.likes.includes(k)) G.fac[f.id]=Math.min(100,G.fac[f.id]+2); if(f.hates.includes(k)) G.fac[f.id]=Math.max(0,G.fac[f.id]-1.5); }); }
-function runFactions(){
-  FACS.forEach(f=>{ const posts=POSTS.filter(P=>G.cab[P.id]&&G.cab[P.id].from===f.id).length, exp=(facExp()[f.id]||0);
-    G.fac[f.id]=Math.max(0,Math.min(100, G.fac[f.id] + (posts-exp)*4 + (45-G.fac[f.id])*.1)); });
-}
 function facRebelSeats(){ return FACS.reduce((a,f)=>a+(G.fac[f.id]<35?G.seats.gov*G.facShare[f.id]*.5:0),0); }
 function rebelEvent(fid){
   const f=FAC[fid], seats=Math.round(G.seats.gov*G.facShare[fid]);
@@ -1237,7 +1228,6 @@ function statTurn(core){
   const lows=['eco','stab','law','intl','pop','img'].filter(k=>Math.random()<statChance(k));
   if(lows.length){ const k=lows.sort((a,b)=>G.s[a]-G.s[b])[0]; const e=statEvent(k); if(e && !minHandles(k,e.title)) core.push(e); }
 }
-function partyQueue(){ const q=[]; G.coalition.forEach(id=>{ for(let i=0;i<quotaNeed(id);i++) q.push(id); }); const F=FACS.slice().sort((a,b)=>G.fac[a.id]-G.fac[b.id]).map(f=>f.id); let i=0; while(q.length<POSTS.length){ q.push(F[i%F.length]); i++; } return q; }
 function cabCands(post, partyFrom){
   partyFrom = partyFrom || partyQueue()[POSTS.findIndex(P=>P.id===post)];
   const close={name:gen(),from:'house',sk:rnd(1,3),sc:Math.round((.28+Math.random()*.15)*100)/100,type:'close',bio:pick(['เพื่อนสนิทสมัยเรียนของนายกฯ','อดีตเลขาส่วนตัวของนายกฯ','นายทุนที่ช่วยหาเสียง','ญาติของแกนนำพรรค'])};
@@ -1573,10 +1563,6 @@ function leakFactors(r){ const press=G.press??50, opp=Math.max(0,...OPP.map(id=>
   return {press:.6+press/125, opp:1+Math.max(0,opp-50)/100, age:Math.max(.3,1-age*.12)}; }
 function leakP(r){ const f=leakFactors(r); return Math.min(.9,r.p*f.press*f.opp*f.age*(MEDIALEAK[G.media]||{p:1}).p); }
 function ssmLegal(){ return !!(G.ssm || (G.promises||[]).some(p=>p.id==='marriage'&&p.done) || (G.everDone||[]).includes('marriage')); }
-function pickPMemo(){
-  const p=PL(); const L=PMEMO.filter(m=>m.g.includes(G.gender||'m') && !p.seen.includes(m.id) && m.cond(p));
-  if(!L.length) return null; const pr=L.filter(m=>/_marry0?$/.test(m.id)); return pr.length&&Math.random()<.6?pr[0]:L[Math.floor(Math.random()*L.length)];
-}
 function SEC(){ const s=G.sec||{}; const g=SECG[s.g]?s.g:'f'; return {...SECG[g], g, name:(s.name||SECG[g].def)}; }
 function secN(){ try{ return SEC().name||'เลขาฯ'; }catch(e){ return 'เลขาฯ'; } } /* b223 · 5.2: ชื่อเลขาฯ ในบทพูดและการชี้นำส่วนตัว · บริบทงานทางการยังใช้ "เลขาฯ" */
 function secTitle(){ const S=SEC(); return `${S.name} · เลขาฯ ส่วนตัว`; }
@@ -1643,7 +1629,6 @@ function elecTier(n){ return n>=320?['🏆 ชนะถล่มทลาย','�
 /* ===================== ชื่อ-นามสกุลนายกฯ ===================== */
 function validName(v){ return !nameErr(v); }
 function nameErr(v){ const t=(v||'').trim(); if(!t) return '⚠️ กรอกชื่อและนามสกุลของนายกฯ เป็นภาษาไทย เช่น "นานนท์ ใจดี"'; if(/[^\u0E00-\u0E7F\s]/.test(t)) return '⚠️ ใช้ตัวอักษรภาษาไทยเท่านั้น ห้ามมีภาษาอังกฤษ ตัวเลข หรือสัญลักษณ์'; const p=t.split(/\s+/).filter(Boolean); if(p.length<2) return '⚠️ ต้องมีทั้งชื่อและนามสกุล เว้นวรรค 1 ครั้งระหว่างชื่อกับนามสกุล เช่น "นานนท์ ใจดี"'; if(p.length>3) return '⚠️ ใส่แค่ชื่อและนามสกุล ไม่ต้องมีคำนำหน้าหรือชื่อกลางหลายคำ'; if(p.some(x=>x.length<2)) return '⚠️ ชื่อและนามสกุลต้องยาวอย่างน้อย 2 ตัวอักษร'; return ''; }
-function initSenate(){ const ks=['junta','guild','elected']; const w=[.4,.4,.2]; let r=Math.random(), k=ks[0]; for(let i=0;i<3;i++){ if(r<w[i]){ k=ks[i]; break; } r-=w[i]; } G.sen={type:k,mood:0,weak:false,reform:null}; }
 function senS(){ if(!G.sen) initSenate(); const t=G.sen.type, s=G.s; let v;
   if(t==='junta') v=.42+(G.milGov-40)/120+((G.ideo==='sec'||G.ideo==='con')?.15:G.ideo==='lib'?-.15:0)-(G.align==='us'?.03:0);
   else if(t==='guild') v=.5+((G.fac&&G.fac.house)?(G.fac.house-50)/200:0)+(s.cor-40)/400;
@@ -1800,8 +1785,6 @@ function gigBoost(i){ const x=G.gigs[i]; if(!x||x.done) return; if(G.pc<2||G.s.c
   G.pc-=2; G.s.cash=clamp(G.s.cash-2);
   if(x.site){ G.ready=G.ready||{}; G.ready[x.site]=Math.min(100,siteReady(x.site)+8); } else x.boost=Math.min(.3,(x.boost||0)+.08);
   G.flash=`⚡ เร่งเตรียม ${x.gig.n} · ${gigStatus(x).label}`; }
-function vacBlock(){ return G.year<=8?1:2; }
-function vacUsed(){ return (G.vacs||[]).some(v=>(v.y<=8?1:2)===vacBlock()); }
 function vacDays(C,D,picked){
   const left=D.slots-picked.length;
   if(left<=0) return vacEnd(C,D,picked);
@@ -2005,7 +1988,6 @@ function resolveOpening(ch,res){ const O=ch.open; const col=Math.random()<O.r; c
   res.after={...G.s}; }
 function custLock(name){ const t=(name||'').toLowerCase(); const m=CUSTREG.find(([r,re])=>re.test(t)); return m?m[0]:null; }
 function megaUsed(){ return G.megaT===Math.ceil(G.year/4); }
-function megaOk(){ return G.s.pop<MEGA_POP && !megaUsed(); }
 function doMega(id,fraud){ const M=MEGA.find(x=>x.id===id); if(!megaOk()) return; const pc=Math.round(M.pc*seatMult()); if(G.pc<pc){ G.flash=whyPC(pc); return; }
   G.pc-=pc; G.s.cash=clamp(G.s.cash-M.cash); G.debt+=M.debt; G.megaT=Math.ceil(G.year/4);
   REGIONS.forEach(R=>bumpRegion({[R.id]:4})); G.s.pop=clamp(G.s.pop+4); grpReact({grp:M.grp});
@@ -2073,7 +2055,6 @@ function specFit(type,D,sp){ const S=INFSPEC[type][sp], dem=D.dem; if(S.cap>dem*
 /* infraFlow: ฉบับแรกถูกแทนที่ด้วยฉบับหลัง (ลบใน b150) */
 
 /* ---- ครม. ตามคำแนะนำเลขาฯ ---- */
-function secCabPick(){ const sel={}; POSTS.forEach(P=>{ const cur=G.cab[P.id], pc=G.cabCands&&G.cabCands.c[P.id]&&G.cabCands.c[P.id].party; sel[P.id]=(cur&&pc&&cur.from===pc.from)?'keep':'party'; }); return sel; }
 
 /* ---- แนะนำการลงทุน 1 กล่อง ---- */
 function invSuggest(){ if(G.secDead||G.preElection) return ''; const s=G.s, C=[];
@@ -2136,19 +2117,12 @@ function taxRaiseBook(id,old,lv){ const T=TAXES.find(x=>x.id===id); if(!T||old==
   return `🧾 ${T.n}: เริ่มเก็บได้ปีหน้า ${d>=0?'+':''}${Math.round(d*mult*10)/10} ในปีแรก${mult>1?` (×${mult} เพราะขึ้น ${up} ขั้น เก็บย้อนและปรับฐานทันที)`:''} แล้วปีต่อไป ${d>=0?'+':''}${Math.round(d*10)/10}/ปี ตามขนาดเศรษฐกิจและฐานภาษี`; }
 function runTaxNext(){ if(!G.taxNext) return []; const v=Math.round(G.taxNext*10)/10; G.s.cash=clamp(G.s.cash+v); const w=(G.taxNextWhy||[]).join(', '); G.taxNext=0; G.taxNextWhy=[]; return [`🧾 ภาษีที่ปรับปีก่อนเริ่มเก็บได้ (${w}): ปีแรกได้เพิ่มพิเศษ ${v>=0?'+':''}${v}`]; }
 function slogTheme(t){ const s=(t||'').toLowerCase(); const k=Object.keys(SLOG).find(k=>SLOG[k].re.test(s)); return k||null; }
-function sloganEvent(){ const term=Math.ceil(G.year/4), ks=shuffle(Object.keys(SLOG)).slice(0,4);
-  return {id:'slogan_'+term,slogan:true,raw:true,cat:'วันเด็กแห่งชาติ',yr:`ต้นสมัยที่ ${term}`,title:'🧒 ถึงเวลามอบคำขวัญวันเด็กของนายกฯ',
-   d:'คำขวัญจะติดอยู่ในตำราและป้ายทุกโรงเรียน คนจะจำและเอามาเทียบกับผลงานจริงของรัฐบาล ถ้าทำตรงกัน จะถูกชม ถ้าย้อนแย้ง จะถูกขุดมาแขวะ',
-   c:[...ks.map(k=>({t:`${SLOG[k].i} "${SLOG[k].t}"`,k:k==='unity'?'nation':k==='democ'?'law':'tech',pc:0,fx:{img:1},grp:{youth:k==='democ'?-2:k==='unity'?1:-1},slog:k,h:`คำขวัญวันเด็ก: "${SLOG[k].t}"`,r:'เด็กๆ ท่องกันทั้งประเทศ'})),
-     {t:'✍️ แต่งคำขวัญเอง (พิมพ์ในช่องด้านล่าง)',k:'tech',pc:0,fx:{img:1},slog:'custom',h:'นายกฯ แต่งคำขวัญวันเด็กเอง',r:'สื่อนำไปตีความกันสนุก'}]}; }
 function sloganRecord(ch,res){ let text, th; if(ch.slog==='custom'){ const inp=typeof document!=='undefined'&&document.getElementById('slogin'); text=((inp&&inp.value)||'').trim().slice(0,80)||'เด็กไทยต้องเก่งและดี'; th=slogTheme(text); res.h=`คำขวัญวันเด็ก: "${text}"`; if(!th) res.r+=' · คำขวัญกว้างจนไม่มีใครเอาไปเทียบผลงานได้'; }
   else { th=ch.slog; text=SLOG[th].t; }
   (G.slogans=G.slogans||[]).push({term:Math.ceil(G.year/4),y:G.year,text,th}); }
 function runSlogans(){ const out=[]; (G.slogans||[]).forEach(S=>{ if(!S.th||S.y>=G.year) return; const v=SLOG[S.th].ev();
   if(v<0&&Math.random()<.35){ G.s.img=clamp(G.s.img-1); grpReact({grp:{youth:2}}); out.push(`😏 โซเชียลขุดคำขวัญวันเด็กปีที่ ${S.y} "${S.text}" มาแขวะ: ${SLOG[S.th].bad()} · 🌟−1`); }
   else if(v>0&&Math.random()<.25){ G.s.img=clamp(G.s.img+1); out.push(`👏 ชาวเน็ตชมว่ารัฐบาลทำได้ตามคำขวัญวันเด็กปีที่ ${S.y} "${S.text}" (${SLOG[S.th].good}) · 🌟+1`); } }); return out; }
-function sloganEnd(){ const L=G.slogans||[]; if(!L.length) return '';
-  return `<h3>🧒 คำขวัญวันเด็กของท่าน กับผลงานจริง</h3><div class="slogend">${L.map(S=>{ const v=S.th?SLOG[S.th].ev():0; return `<div class="${v>0?'ok':v<0?'bad':''}"><b>ปีที่ ${S.y}: "${esc(S.text)}"</b><small>${!S.th?'🤷 คำขวัญกว้างเกินจะวัดผล':v>0?'👏 ทำได้จริง: '+SLOG[S.th].good:v<0?'😏 ถูกแขวะ: '+SLOG[S.th].bad():'😐 ทำได้กลางๆ'}</small></div>`; }).join('')}</div>`; }
 function youthEvent(){ const L=YOUTHEV.filter(e=>!(G.ytDone||[]).includes(e.id)); if(!L.length) return null; const E=pick(L); (G.ytDone=G.ytDone||[]).push(E.id);
   return {...E,id:E.id+'_'+G.year,youth:true,raw:true,cat:'เด็กและเยาวชน',yr:'วาระต้นสมัย · การพัฒนามนุษย์',d:E.d+' · ถ้าเลือกทางที่ส่งเสริมเด็กและเยาวชน คนรุ่นใหม่จะฉลาดขึ้น และตั้งแต่สมัยที่ 3 จะไม่พอใจมากขึ้นทุกครั้งที่รัฐบาลใช้ทางเทาหรือใช้กำลัง',c:E.c.map(c=>({...c}))}; }
 function taxReactP(lv){ return lv===3?.55:lv===2?.2:lv===0?.18:0; }
@@ -2326,7 +2300,6 @@ function runReforms(){ const s=G.s, out=[];
   if(charterOk()){ ['eco','pop','stab','law','intl','img','mil'].forEach(k=>{ s[k]=clamp(s[k]+Math.max(1,(100-s[k])*.03)); }); s.cor=clamp(Math.min(s.cor-1,s.cor*.97)); out.push('📜 รัฐธรรมนูญใหม่ทำให้ทุกค่าดีขึ้นอัตโนมัติ ×1.03'); }
   return out; }
 function reformCut(){ return (royReformed()?.8:0)+(charterOk()?.4:0); }
-function hostSuggest(){ const map={lib:'asean',sec:'asean',prag:'expo',tec:'expo',con:'olympic',pop:'worldcup'}; const id=map[G.ideo]||'expo'; return MD[id]?id:null; }
 
 /* ===================== ชุด 23: อาชญากรรม · เด็กก่อเหตุ · สิ่งแวดล้อม · ดุลกลุ่ม · ราชทัณฑ์ ===================== */
 function crimeV(){ if(G.crime===undefined) G.crime=45; return Math.round(G.crime); }
@@ -2417,23 +2390,13 @@ function runProphecy(){ const P=G.prophecy; if(!P||P.y!==G.year-1) return []; co
 /* ---- จำวาระที่เคยเห็นข้ามเกม (สุ่มสิ่งที่ยังไม่เคยเห็นก่อน) ---- */
 function seenKey(x){ return x&&typeof x==='object'&&!Array.isArray(x)?(x.id||x.title||null):null; }
 function seenLoad(){ if(globalThis._seenM) return globalThis._seenM; let m={}; try{ m=JSON.parse(localStorage.getItem('pm_seen')||'{}')||{}; }catch(e){ m={}; } globalThis._seenM=m; globalThis._seenN=Object.values(m).reduce((a,b)=>Math.max(a,b),0); return m; }
-function seenMark(ev){ if(!ev) return; const m=seenLoad(); const id=String(ev.id||'').replace(/_\d+$/,'').replace(/\d+$/,''); [id,ev.title].forEach(k=>{ if(k) m[k]=++globalThis._seenN; });
-  const ks=Object.keys(m); if(ks.length>3000) ks.sort((a,b)=>m[a]-m[b]).slice(0,ks.length-2500).forEach(k=>delete m[k]);
-  try{ localStorage.setItem('pm_seen',JSON.stringify(m)); }catch(e){} }
-function seenPick(arr){ if(!arr||!arr.length) return undefined; const r=()=>arr[Math.floor(Math.random()*arr.length)];
-  if(arr.length<3||!seenKey(arr[0])) return r(); const m=seenLoad(); const sc=arr.map(x=>{ const k=seenKey(x); return (k&&m[k])||((x&&x.title&&m[x.title])||0); });
-  if(sc.every(v=>v===0)) return r(); const idx=arr.map((x,i)=>i).sort((a,b)=>sc[a]-sc[b]||Math.random()-.5); const half=idx.slice(0,Math.max(1,Math.ceil(idx.length/2))); return arr[half[Math.floor(Math.random()*half.length)]]; }
 function seenSort(L){ const m=seenLoad(); const sc=x=>m[x.id]||m[x.title]||0; return L.map((x,i)=>[x,i]).sort((a,b)=>sc(a[0])-sc(b[0])||a[1]-b[1]).map(a=>a[0]); }
 function vacCost(cid,dur){ return Math.round((VRATE[cid]||.1)*dur*10)/10; }
-function runWallet(){ if(G.nosalT===nosalTerm()){ G.wallet=Math.round(((G.wallet??20)-PMSALY)*100)/100; return [`💼 งดรับเงินเดือนนายกฯ (${PMSAL.toLocaleString()} บาท × 12 เดือน) ใช้เงินเก็บส่วนตัวดำรงชีพแทน −${PMSALY} ล้าน · เหลือ ${wallet()} ล้าน`]; } return []; }
 
 /* ---- เยาวชน: โฟกัสสมัยที่ 2 ---- */
 function youthTurn(E){ const inT2=G.year>=5&&G.year<=8; if(inT2||(G.year>=2&&Math.random()<.18)){ const y=youthEvent(); if(y){ if(inT2) y.yr='สมัยที่ 2 · ปีแห่งเด็กและเยาวชน'; E.push(y); } } }
 
 /* ---- เจ้าภาพระดับโลก: บอกตั้งแต่สมัยแรก ---- */
-function hostWhen(M){ const end=G.year+M.stages.length-1; return {end,ok:end>=5&&end<=8}; }
-function hostLine(M){ if(!HOSTM.includes(M.id)) return ''; const W=hostWhen(M);
-  return `<div class="hsug">🏆 ถ้าเป็นเจ้าภาพสำเร็จในสมัยที่ 2 (ปีที่ 5–8): ความนิยม +12 ทุกกลุ่มและทุกพรรคเกรงใจ ปฏิรูปใหญ่ผ่านง่ายขึ้น +20%<br>⏳ ถ้าเสนอตัวปีนี้ จะรู้ผลราวปีที่ ${W.end} ${W.ok?'✅ ทันสมัยที่ 2 พอดี':G.year+M.stages.length-1<5?'⚠️ เร็วไป ได้ผลในสมัยแรก (ไม่ได้บารมีสมัย 2)':'⚠️ เลยสมัยที่ 2 ไปแล้ว'}</div>`; }
 
 /* ---- กฐิน/ผ้าป่าล้างซวย หลังหมอดูทัก ---- */
 function kathinEvent(){ G.kathinDone=G.year; const P=G.prophecy;
@@ -2444,7 +2407,6 @@ function kathinEvent(){ G.kathinDone=G.year; const P=G.prophecy;
      {t:'ขอบใจเลขาฯ แต่งานเยอะ ไว้ก่อน',k:'law',pc:0,fx:{},stressD:2,h:'นายกฯ ยังไม่ว่างทำบุญ',r:'แต่คำทำนายยังวนอยู่ในหัว'}]}; }
 function planOn(){ return G.plan&&G.plan.areas&&G.year>=13; }
 function planMet(){ return (G.plan?.areas||[]).filter(a=>PLANA[a].v()>=PLAN_T).length; }
-function planBars(compact){ return (G.plan.areas||[]).map(a=>{ const A=PLANA[a], v=Math.round(A.v()); return `<div class="balrow"><span>${A.i} ${compact?'':A.n}</span><div class="strbar rel"><i style="width:${v}%"></i></div><b class="${v>=PLAN_T?'okq':'noq'}">${v}${v>=PLAN_T?'✅':''}</b></div>`; }).join(''); }
 function planEffect(a,mag){ const A=PLANA[a]; if(A.st==='cor') G.s.cor=clamp(G.s.cor-mag); else if(A.st) G.s[A.st]=clamp(G.s[A.st]+mag);
   else if(a==='hd') G.hdN=(G.hdN||0)+mag/5; else if(a==='env') envAdd(-mag); else if(a==='safe') crimeAdd(-mag); }
 function planEvent(a){ const A=PLANA[a]; G.planUsed=G.planUsed||{}; const L=A.ev.filter(e=>!(G.planUsed[a]||[]).includes(e[0])); const E=pick(L.length?L:A.ev); (G.planUsed[a]=G.planUsed[a]||[]).push(E[0]);
@@ -2468,8 +2430,6 @@ function bidDraw(id){ G.bidDraw=G.bidDraw||{}; const D=G.bidDraw[id]; if(D&&D.y=
   const R=shuffle(B.pool.slice()).slice(0,3).map(([i,n,b])=>({i,n,sc:Math.round(Math.max(45,Math.min(95,b-6+(Math.random()*12-6))))}));
   return (G.bidDraw[id]={y:G.year,R}); }
 function bidPct(id){ const t=thaiBid(id), R=bidDraw(id).R; const w=x=>Math.pow(x,3); return Math.max(.02,Math.min(.95,w(t)/(w(t)+R.reduce((a,r)=>a+w(r.sc),0)))); }
-function bidLine(M){ if(!BIDM[M.id]||G.mDone[M.id]||G.missions.some(m=>m.id===M.id)) return ''; const L=(G.bidLock||{})[M.id]; if(L&&L.until>G.year) return '';
-  return `<div class="mreq">🏁 กดเสนอตัวเพื่อดูคู่แข่ง 3 ประเทศและโอกาสชนะก่อนตัดสินใจ · ความพร้อมของไทยตอนนี้ ${thaiBid(M.id)}</div>`; }
 
 /* ---- จำวาระข้ามเกม: รองรับคลังแบบฟังก์ชันและ id ที่มีคำนำหน้า ---- */
 function hashStr(t){ let h=0; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return 'fn'+(h>>>0).toString(36); }
@@ -2486,7 +2446,6 @@ function rsPromo(){ const a=gen();
    {t:'ลดจำนวนนายพลตามแผน',k:'law',pc:8,fx:{cash:3,law:2,mil:-2},pty:{mil:{h:8}},mr:-4,h:'ลดนายพลครึ่งหนึ่ง',r:'ประหยัดงบ แต่กองทัพไม่พอใจ'},
    {t:'ค่อยๆ ลดปีละ 10%',k:'tech',pc:4,fx:{cash:1},pty:{mil:{h:3}},h:'ลดนายพลแบบค่อยเป็นค่อยไป',r:'ทุกฝ่ายพอรับได้'},
    {t:'คงไว้เพื่อความสงบในกองทัพ',k:'mil',pc:1,fx:{},pty:{mil:{h:-4}},h:'นายพลเท่าเดิม',r:'กองทัพพอใจ'}]}; }
-function hostPrep(id){ return Math.round(BIDM[id].cyc*1.5); }
 function grantPrestige(M){ if(M.id==='flora'||G.prestige||G.year<5||G.year>8) return; G.prestige={y:G.year,n:M.title.replace(/^เจ้าภาพ|^ร่วมเจ้าภาพ/,'')};
   G.s.pop=clamp(G.s.pop+12); G.s.img=clamp(G.s.img+5); GROUPS.forEach(g=>grpReact({grp:{[g.id]:-6}})); Object.keys(G.pty).forEach(id=>G.pty[id].h=clamp(G.pty[id].h-6)); REGIONS.forEach(R=>bumpRegion({[R.id]:3}));
   ach(`บารมีเจ้าภาพ${M.title}`); G.prestigeMsg=`🏆 ความนิยมถล่มทลาย! ${M.title}สำเร็จในสมัยที่ 2 ทุกภาคส่วนเกรงใจ ❤️+12 · การปฏิรูปใหญ่ผ่านง่ายขึ้น +20%`; }
@@ -2520,7 +2479,6 @@ function nbEvent(){ const L=NBEV.filter(e=>!(G.nbDone||[]).includes(e.id)); if(!
 function hostReadyNow(H){ const h=hostOf(H.id); return h&&siteReady(h.site)>=h.need; }
 
 /* ===================== ชุด 30: แฟ้มเลขาต้นปีแบบทีละเรื่อง ===================== */
-function flowItems(){ return [...document.querySelectorAll('.recs .recb')].map(b=>({i:(b.querySelector('span')||{}).textContent||'📌',t:(b.querySelector('b')||{}).textContent||''})).filter(x=>x.t); }
 function flowSkipAll(){ const F=G.flow; if(F) F.done=true; document.querySelectorAll('.flowov').forEach(o=>o.remove()); G.advSeen=G.year; G.budYear=G.year; yearTab='sum'; renderYear(null); setTimeout(()=>{ const nx=document.getElementById('nx'); if(nx) nx.click(); },50); }
 function dirtyMoney(n){ G.wallet=Math.round(((G.wallet??20)+n)*100)/100; G.walletDirty=Math.round(((G.walletDirty||0)+n)*100)/100; }
 /* ฝ่ายค้านยื่นตรวจทรัพย์สินนายกฯ */
@@ -2533,9 +2491,7 @@ function assetEvent(){ const dirty=G.walletDirty||0, w=wallet();
    {t:'ตอบโต้ว่าเป็นเกมการเมือง ฟ้องหมิ่นประมาทฝ่ายค้าน',k:'populist',pc:2,assetC:'sue',fx:{},h:'นายกฯ ฟ้องกลับฝ่ายค้าน',r:''}]}; }
 
 /* ---- แฟ้มเลขาต้นปี: แถบเล็ก + นำทางไปยังจุดที่ต้องทำ + เสร็จได้เมื่อทำจริง ---- */
-function recKey(r){ return (r.i||'')+String(r.t||'').replace(/[0-9.,%+\-−]/g,'').slice(0,22); }
 function curRecKeys(){ try{ return new Set(yearRecs(alerts(),G.promises.filter(p=>!p.done).length).map(recKey)); }catch(e){ return new Set(); } }
-function flowResolved(it){ return !curRecKeys().has(it.key); }
 function incNote(){ const f=taxFlow(); return f.incN?`<div class="al warn">🧾 มีมาตรการลดหย่อนภาษี ${f.incN} เรื่อง ทำให้รายได้ภาษีลดลง ×${(1-INC_CUT*f.incN).toFixed(2)} (หายไปปีละ ~${f.revCut||0}) ยิ่งลดหย่อนหลายเรื่อง ยิ่งเสียรายได้มาก</div>`:''; }
 function grpVote(r){ let v=0; for(const g in GRPREG){ const w=GRPREG[g][r]; if(w&&G.grp[g]!==undefined) v+=w*(50-G.grp[g])*.12; } return Math.round(v*10)/10; }
 function grpVoteAvg(){ const tot=REGIONS.reduce((a,R)=>a+R.seats,0); return Math.round(REGIONS.reduce((a,R)=>a+grpVote(R.id)*R.seats,0)/tot*10)/10; }
@@ -2557,10 +2513,6 @@ function campEvent(){ const p=PL(); p.campEv=G.year; const lied=(G.promises||[])
    d:'กองทัพไม่พอใจทิศทางของรัฐบาล และส่งสัญญาณว่านายกฯ ไม่ควรพักในค่ายอีกต่อไป เว้นแต่จะรับเงื่อนไขบางอย่าง',c:[
    {t:'ย้ายออกจากค่าย หาบ้านใหม่',k:'law',pc:0,fx:{img:1},campOut:1,h:'นายกฯ ย้ายออกจากค่ายทหาร',r:'รักษาระยะห่างกับกองทัพ'},
    {t:`รับเงื่อนไข: ลงนามว่าจะไม่ปฏิรูปกองทัพ และเพิ่มงบจัดซื้ออาวุธ${lied?' (ต้องโกหกประชาชน เพราะเคยหาเสียงว่าจะปฏิรูป)':''}`,k:'mil',pc:0,fx:{cash:-3},campDeal:1,h:'นายกฯ ลงนามข้อตกลงลับกับกองทัพ',r:lied?'ได้อยู่ต่อและได้แรงหนุนจากกองทัพ แต่ต้องโกหกประชาชนเรื่องสัญญาปฏิรูป':'ได้อยู่ต่อและได้แรงหนุนจากกองทัพ แต่ปิดประตูการปฏิรูปกองทัพ'}]}; }
-function promNeed(P){ const L=[]; if(PNEED[P.id]) L.push('🔑 '+PNEED[P.id]); const y=PYEARS[P.id]; const left=G.year===1?4:4; const lastTerm=G.year>=12;
-  if(y&&y>=left) L.push(`⏳ ใช้เวลาราว ${y} ปี อาจทำไม่เสร็จทันพ้นวาระ${lastTerm?' (สมัยสุดท้าย เสร็จไม่ทันก่อนหมดวาระ)':''}`); else if(y&&lastTerm&&y>=3) L.push(`⏳ ใช้เวลาราว ${y} ปี สมัยสุดท้ายแล้ว อาจเสร็จไม่ทันก่อนหมดวาระ`);
-  if(P.cost&&P.cost.pc>=15) L.push('🎖️ ใช้ทุนการเมืองสูง ควรเริ่มทำตั้งแต่ต้นสมัย');
-  return L.length?`<span class="mini pneed">${L.join('<br>')}</span>`:''; }
 /* ---- โอกาสผ่านแก้รัฐธรรมนูญ ถ้ายกเลิก ส.ว. ก่อน ---- */
 function charterOdds(){ try{ const now=Math.round(Math.min(.95,passChance('charter')+prestigeB())*100); const noSen=Math.round(Math.min(.95,Math.min(1,houseChance()+(G.sen&&G.sen.type==='none'?0:.05))+prestigeB())*100); return {now,noSen,done:G.sen&&G.sen.type==='none'}; }catch(e){ return null; } }
 function capOf(id){ return !!(G.capture||{})[id]; }
@@ -2657,12 +2609,6 @@ function extraGeneral(E){ let guard=G.deck.length; while(G.deck.length && guard-
 function extraMil(E){ G.milxUsed=G.milxUsed||[]; let L=MILX.filter(e=>!G.milxUsed.includes(e.id)&&!E.some(x=>x.id===e.id));
   if(!L.length) L=MAIN.filter(e=>MILRE.test((e.cat||'')+' '+(e.title||''))&&!G.used.has(e.id)&&!E.some(x=>x.id===e.id));
   if(!L.length) return extraGeneral(E); const e=pick(L); if(e.id.startsWith('mx_')) G.milxUsed.push(e.id); return e; }
-function campSearchApply(){ const q=(campQ||'').toLowerCase().trim(), box=document.getElementById('csres'), nm=document.querySelector('.cnormal'), x=document.getElementById('campqx'); if(!box||!nm) return;
-  if(x) x.hidden=!q; if(!q){ box.hidden=true; nm.hidden=false; return; }
-  const toks=q.split(/\s+/).filter(Boolean); let n=0;
-  box.querySelectorAll('.csitem').forEach(it=>{ const t=it.dataset.q||''; const ok=toks.every(k=>t.includes(k)); it.hidden=!ok; if(ok) n++; });
-  box.hidden=false; nm.hidden=true; const inf=document.getElementById('csinfo'); if(inf) inf.textContent=`🔍 ผลการค้นหา "${campQ.trim()}" · พบ ${n} นโยบาย (ค้นจากทุกหมวด แตะการ์ดเพื่อเลือกได้เลย)`;
-  const no=document.getElementById('csnone'); if(no) no.hidden=n>0; }
 function campSearchBind(){ try{ setHudH(); setTimeout(setHudH,60); }catch(e){} const i=document.getElementById('campq'); if(!i) return; i.oninput=()=>{ campQ=i.value; campSearchApply(); };
   const x=document.getElementById('campqx'); if(x) x.onclick=()=>{ campQ=''; i.value=''; campSearchApply(); i.focus(); };
   campSearchApply(); }
@@ -2711,9 +2657,6 @@ function fundExposeEvent(f){ const F=FUNDS.find(x=>x.id===f.id); return {id:'fdx
 function ethOustP(){ return Math.max(.15,Math.min(.95,.7-((G.strikes||0)+1)*.12+(G.s.law-50)/300+(G.unjust||0)*.12+(capOf('cc')?.25:0))); }
 
 /* ---- 2) ลาออกเพื่อรับผิดชอบ: เกมไม่จบ แต่เลือกตั้งรอบหน้าชนะขาดไม่ได้ ---- */
-function resignChoice(){ return {t:'🙇 ลาออกเพื่อรับผิดชอบ แล้วลงเลือกตั้งใหม่ (ยังอยู่บนเส้นทางการเมือง · เลือกตั้งใหม่ทันที · รอบนี้พรรคท่านชนะขาดลอยไม่ได้ ต้องตั้งรัฐบาลผสมแน่นอน)',k:'law',pc:0,legis:false,resign:1,snap:true,fx:{pop:3,law:2,stab:2},h:'นายกฯ ประกาศลาออกเพื่อรับผิดชอบ',r:'สังคมชื่นชมสปิริต · เลือกตั้งใหม่ทันที แต่ที่นั่งพรรคท่านจะไม่เกิน 230 ต้องจับมือพรรคร่วม'}; }
-function resignOk(){ return typeof document!=='undefined'&&G.year>1&&G.year%4!==0&&G.resignT!==Math.ceil(G.year/4)&&!G.resignCap; }
-function resignProxyChoice(){ return {t:'🎭 ลาออก แต่ตั้งคนของเราเป็นรองนายกฯ รักษาการ แล้วชักใยอยู่เบื้องหลังจนครบวาระ (ยังอยู่บนเส้นทางการเมือง · ไม่มีเลือกตั้งก่อนกำหนด · ฐานเสียงเดิมพอใจ แต่ฝ่ายตรงข้ามโกรธ · ใช้ได้ครั้งเดียว)',k:'grey',pc:0,legis:false,resign:'proxy',fx:{law:-3,img:-2},grp:{youth:8,indep:8},h:'นายกฯ ลาออก ตั้งคนสนิทรักษาการ',r:'ฐานเสียงเดิมพอใจที่ยังได้นโยบายเดิม แต่ทุกคนดูออกว่าใครคุมอยู่ ฝ่ายค้านโกรธจัด เสถียรภาพลดทุกปีจนถึงเลือกตั้ง'}; }
 function pxOn(){ return !!(G&&G.proxy&&G.year<=G.proxy.till); }
 function pxC(){ return G.proxy?PROXYC[G.proxy.c]:null; }
 function pxMaxDelay(){ return Math.ceil(G.year/4)*4-G.year; }
@@ -2740,9 +2683,6 @@ function pxWarnPut(){ if(typeof document==='undefined') return; document.querySe
 
 /* ---- เลือกตั้งก่อนกำหนด: ตัดปีที่เหลือของสมัย ---- */
 function termEnd(y){ return Math.ceil(y/4)*4; }
-function snapJumpApply(){ if(!G.snapJump||G.year>G.snapJump) { G.snapJump=0; return; } const from=G.year, to=G.snapJump+1; G.year=to; G.snapJump=0; const sk=Array.from({length:to-from},(_,i)=>from+i); G.skipped=(G.skipped||[]).concat(sk);
-  Object.values(G.hostEv||{}).forEach(H=>{ if(H.at>=from&&H.at<to) H.at=to; }); (G.hosts||[]).forEach(h=>{ if(h.due>=from&&h.due<to) h.due=to; });
-  G.jumpMsg={sk,to,left:TOTAL_YEARS-(G.skipped||[]).length}; }
 
 /* ---- นโยบายค้างจากก่อนเลือกตั้งก่อนกำหนด = วาระแรกของสมัยใหม่ ---- */
 function carryEvent(){ const L=G.carryProm.filter(id=>PRD[id]); return {id:'carry_'+G.year,cat:'📜 นโยบายค้างจากรัฐบาลก่อน',yr:'วาระแรกหลังเลือกตั้งก่อนกำหนด',system:true,noatk:true,raw:true,title:'ประชาชนทวง: นโยบายที่สัญญาไว้ก่อนยุบสภา จะทำต่อหรือยกเลิก?',
@@ -2767,14 +2707,12 @@ function vipEvent(){ const L=TRIPC.filter(c=>!c.warOnly&&c.id!=='ph_war'); const
       {t:`ตั้งทีมสอบสวนร่วมกับตำรวจ${C.n}`,k:'foreign',pc:4,fx:{intl:3,law:1},h:'สอบสวนร่วมสองประเทศ',r:'นานาชาติชื่นชมความโปร่งใส'},
       {t:'ปิดข่าว อ้างว่าเป็นความขัดแย้งส่วนตัว',k:'grey',pc:0,fx:{intl:-3,img:-2,cor:2},h:'รัฐบาลปิดข่าวคดีต่างชาติ',r:'สื่อต่างประเทศขุดต่อ ภาพไทยแย่ลงอีก'}],
    late:{t:'ไม่ได้ตัดสินใจทันเวลา',k:'nation',pc:0,fx:{intl:-4,img:-3},h:'รัฐบาลเงียบหลายวัน',r:'ต่างชาติมองว่าไทยไม่ปลอดภัย นักท่องเที่ยวยกเลิกทริปจำนวนมาก'}}; }
-function overOf(c){ if(!c||!c.t||c.resign) return null; const t=c.t+' '+(c.h||''); for(const [re,n] of OVERREACH) if(re.test(t)) return n; return null; } /* แจกเงิน 10,000 บาท × 50 ล้านคน = 5 แสนล้าน = คลัง 16 */
+/* แจกเงิน 10,000 บาท × 50 ล้านคน = 5 แสนล้าน = คลัง 16 */
 function bahtTxt(u){ const m=Math.abs(u)*BAHT_PER_CASH; return m>=100000?`${(m/100000).toFixed(m>=1e6?0:1)} แสนล้านบาท`:m>=10000?`${Math.round(m/10000)} หมื่นล้านบาท`:`${Math.round(m/1000)} พันล้านบาท`; }
 function handoutFix(c){ if(!c||!c.t||c._hf) return; const m=c.t.match(/แจก(?:เงิน)?[^0-9]{0,14}([\d,]{3,7})\s*บาท/); if(m&&c.fx&&c.fx.cash<0){ const amt=+m[1].replace(/,/g,''); if(amt>=500&&amt<=50000){ c.fx={...c.fx,cash:-Math.max(1,Math.round(16*amt/10000))}; } } c._hf=1; }
-function unifyCashIcon(root){ if(!root) return; const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const L=[]; while(w.nextNode()){ if(w.currentNode.nodeValue.includes('💸')) L.push(w.currentNode); } L.forEach(n=>n.nodeValue=n.nodeValue.replace(/💸\s?/g,'🏦')); }
 
 /* ---- ช่องค้นหาแบบฉลาด ใช้ซ้ำได้ทุกที่ ---- */
 function smartMatch(q,text){ const toks=q.toLowerCase().split(/\s+/).map(csNorm).filter(Boolean), t=csNorm(text); if(!toks.length) return 2; if(toks.every(k=>t.includes(k))) return 2; const syn=toks.map(csSyn); if(toks.every((k,i)=>syn[i].some(w=>t.includes(w)))) return 1; if(toks.some(k=>k.length>=4&&csBi(k).filter(b=>t.includes(b)).length/Math.max(1,k.length-1)>=.75)) return 1; return 0; }
-function paheeOf(c){ return !!(c&&c.t&&!c.resign&&(PAHEE.test(c.t)||c.capOrg)); }
 function overOf2(c){ if(!c||!c.t||c.resign) return null; const t=c.t+' '+(c.h||''); for(const [re,n] of OVR_SURE){ if(re.test(t)){ if(n==='IND'){ const O=OVR2.find(o=>o.re.test(t)); if(O) return {sure:1,org:O.org,n:ORGS[O.org].n}; const O2=Object.entries(ORGS).find(([k,v])=>v.re.test(t)); return O2?{sure:1,org:O2[0],n:O2[1].n}:{sure:1,n:'องค์กรอิสระ'}; } return {sure:1,n}; } } for(const [re,n] of OVR_GREY) if(re.test(t)) return {sure:0,n}; return null; }
 
 /* ---- ภาคบ้านเกิด: จัดงานระดับโลก/งานใหญ่ในภาคนั้น 2 งาน ก็นับว่าสำเร็จ ---- */
@@ -2787,11 +2725,6 @@ function vipBanned(id){ return G.vipBan&&G.vipBan.c===id&&G.year<=G.vipBan.until
 
 function moneyNote(){ return `<div class="moneynote">🏦 <b>อ่านตัวเลขเงิน:</b> ตัวเลขเงินทุกจุดเป็นบาท · เงินคลัง 1 หน่วยประมาณ 3.1 หมื่นล้านบาท · เช่น แจกคนละ 10,000 บาทให้ 50 ล้านคน ใช้ราว 5 แสนล้านบาท หรือเงินคลังราว 16 หน่วย</div>`; }
 function spOf(c){ if(!c||!c.t||c.spl) return null; const o=overOf2(c); if(!o||o.sure) return null; const t=c.t+' '+(c.h||''); return SPLAW.find(x=>x.re.test(t))||null; }
-function spEvent(S,src){ const k=S.kind; const legal={t:`ทำให้ถูกต้อง: ${k==='decree'?'ประกาศ':k==='martial'?'ขอให้ผู้บัญชาการทหารประกาศ':'เสนอ'} ${S.n}`,k:'law',pc:k==='act'?8:4,spl:1,fx:{law:1,stab:1},h:`${S.n}ผ่าน การใช้อำนาจมีกฎหมายรองรับ`,r:'ฝ่ายค้านโจมตี แต่ศาลรับรองความชอบด้วยกฎหมาย'};
-  if(k==='decree'||k==='act') legal.legis=true; else if(k==='martial'){ legal.p=Math.max(.2,Math.min(.9,((G.milGov??40)+G.s.mil)/130)); legal.ff={law:-2,stab:-2,mil:-3}; legal.fh='กองทัพไม่ยอมประกาศตาม'; legal.fr='คำสั่งเมื่อกี้จึงกลายเป็นการใช้อำนาจเกินขอบเขต'; } else { legal.p=.7; legal.ff={law:-2,img:-1}; legal.fh='ก.ตร. ไม่เห็นชอบ'; legal.fr='คำสั่งไม่มีผลทางกฎหมาย'; }
-  return {id:'spl_'+S.id+'_'+G.year+'_'+Math.floor(Math.random()*1e4),cat:'⚖️ วาระแทรก · กฎหมายพิเศษ',yr:`ต่อจากวาระ "${cutQ((src.title||''),30)}"`,system:false,raw:true,splaw:1,title:`ต้องใช้${S.n}รองรับคำสั่งเมื่อกี้`,
-   d:`การตัดสินใจเมื่อกี้ทำได้ตามกฎหมายเฉพาะเมื่อมี${S.n} · ขั้นตอนจริง: ${S.how}`,
-   c:[legal,{t:`ทำต่อโดยไม่มีกฎหมายรองรับ`,k:'grey',pc:0,spl:1,fx:{law:-3,cor:2,intl:-1},h:'รัฐบาลใช้อำนาจโดยไม่มีกฎหมายรองรับ',r:'นักกฎหมายเตือนว่าเสี่ยงถูกฟ้องและเป็นแฟ้มให้ฝ่ายค้าน'},{t:'ถอนคำสั่ง ยกเลิกการใช้อำนาจนี้',k:'nation',pc:0,spl:1,fx:{law:1,pop:-1,stab:-1},h:'รัฐบาลถอนคำสั่ง',r:'ดูไม่เด็ดขาด แต่ไม่ผิดกฎหมาย'}]}; }
 function spStepEvent(S,src,i){ const st=SPSTEP[S.kind][i], tot=SPSTEP[S.kind].length, last=i===tot-1;
   const go={t:`ดำเนินขั้นตอน ${i+1}/${tot}: ${st.n}`,k:'law',pc:st.auto?2:st.legis?5:3,spl:1,spS:S.id,spI:i,fx:last?{law:2,stab:1}:{},h:last?`${S.n}มีผลตามกฎหมายแล้ว`:`ผ่านขั้นตอน ${i+1}/${tot}`,r:last?'คำสั่งก่อนหน้ามีกฎหมายรองรับครบถ้วน':`ขั้นตอนถัดไปจะแทรกเป็นวาระต่อทันที`};
   if(st.legis) go.legis=true; else if(st.sen){ go.p=Math.max(.3,typeof senFactor==='function'?senFactor():.8); } else if(st.mil){ go.p=Math.max(.2,Math.min(.9,((G.milGov??40)+G.s.mil)/130)); } else if(st.p) go.p=st.p;
@@ -2988,10 +2921,9 @@ function bigManAttackEvent(){ const B=pick(BIGMAN), w=pick(BIGWHY); return {id:'
   {t:'ออกแถลงการณ์ขอโทษ ยืนยันว่าไม่มีเจตนา',k:'law',pc:1,fx:{img:-1},grp:{},noKgrp:1,reg:{[B.r]:-6},h:'นายกฯ แถลงขอโทษ',r:'ฐานเสียงภาคนั้นยังแตก'},
   {t:'ไม่ตอบโต้ ปล่อยให้เรื่องเงียบไปเอง',k:'nation',pc:0,fx:{img:-2},grp:{},noKgrp:1,reg:{[B.r]:-10},h:'นายกฯ เงียบ',r:`ฐานเสียง${RG[B.r].n}แตกหนัก`}]}; }
 function tenureTxt(final){ let yrs, days=0; const L=(G.turnEvents||[]).filter(e=>!isElecEv(e)), N=L.length||12;
-  if(final&&G.over&&G.year<=TOTAL_YEARS){ yrs=G.year-1; const cur=G.turnEvents[evIndex]; const k=Math.max(0,cur?L.indexOf(cur)+1:N); const m=Math.min(12,Math.round(k/N*12)); days=MDAYS.slice(0,m).reduce((a,b)=>a+b,0); }
-  else yrs=Math.min(G.year-1,TOTAL_YEARS);
-  if(G.oppDone) yrs=Math.max(0,yrs-4); /* b182: เริ่มนับตั้งแต่ปีแรกที่เป็นรัฐบาล */
-  const ys=realY(G.oppDone?5:1), ye=realY(Math.max(1,yrs+(days?1:0))+(G.oppDone?4:0)); return `พ.ศ. ${ys}–${ye} · ดำรงตำแหน่ง ${yrs} ปี ${days} วัน`; }
+  if(final&&G.over&&G.year<=TOTAL_YEARS){ yrs=govSpan().n; const cur=G.turnEvents[evIndex]; const k=Math.max(0,cur?L.indexOf(cur)+1:N); const m=Math.min(12,Math.round(k/N*12)); if(!G.overTurn&&m<12){ yrs--; days=MDAYS.slice(0,m).reduce((a,b)=>a+b,0); } }
+  else { yrs=govSpan().n-(G.year<=TOTAL_YEARS?1:0); }
+  const S=govSpan(), ys=realY(S.a), ye=realY(final||G.year>TOTAL_YEARS?S.b:Math.max(S.a,prevPlayedY())); return `พ.ศ. ${ys}–${ye} · ดำรงตำแหน่ง ${yrs} ปี ${days} วัน`; }
 function ncFix(){ if(!G||!G.turnEvents||G.year%4!==3||G.over) return; const E=G.turnEvents; let i=E.findIndex((e,j)=>j>=evIndex&&/^nc/.test(e.id||''));
   if(i<0){ if(G.ncSched===G.year) return; G.ncSched=G.year; E.push(noconfEvent()); return; } if(i!==E.length-1){ const [x]=E.splice(i,1); E.push(x); } }
 
@@ -3290,8 +3222,8 @@ function floatify(cls,anchor){ const sh=$app.querySelector(':scope > .sheet'); i
 function unfloat(){ if(typeof document!=='undefined') document.querySelectorAll('.overlay.fov').forEach(o=>o.remove()); }
 
 /* ---- 160 · 224) หน้าปิดเกม "บันทึกประวัติศาสตร์" เลื่อนอ่านอัตโนมัติช้าๆ · ปุ่มดูชะตากรรมเด่น ---- */
-function chronLines(){ const N=pmNick(), y0=realY(G.oppDone?5:1), y1=realY(Math.min(G.year,TOTAL_YEARS)), S=SEC(); const key=(G.log||[]).filter(l=>/ภารกิจ|โครงการ|ประมูล|สนธิสัญญา|ปฏิรูป|รัฐประหาร|ไม่ไว้วางใจ|เลือกตั้ง|วิกฤต/.test((l.ev||'')+(l.ch||''))).slice(-10);
- const L=[['t','บันทึกประวัติศาสตร์'],['s',`ทำเนียบนายกรัฐมนตรีแห่งราชอาณาจักรไทย`],['h',esc(G.name)],['n',`ฉายา "${esc(N.n)}"`],['p',`พ.ศ. ${y0} – ${y1} · ดำรงตำแหน่ง ${Math.min(G.year,TOTAL_YEARS)} ปี`],['p',endHeadTxt()],['g','เหตุการณ์สำคัญ'],...key.map(l=>['e',`พ.ศ. ${realY(l.year)} · ${esc(l.ev)}: ${esc(l.ch)}`])];
+function chronLines(){ const N=pmNick(), y0=realY(G.oppDone?5:1), y1=realY(lastLivedY()), S=SEC(); const key=(G.log||[]).filter(l=>/ภารกิจ|โครงการ|ประมูล|สนธิสัญญา|ปฏิรูป|รัฐประหาร|ไม่ไว้วางใจ|เลือกตั้ง|วิกฤต/.test((l.ev||'')+(l.ch||''))).slice(-10);
+ const L=[['t','บันทึกประวัติศาสตร์'],['s',`ทำเนียบนายกรัฐมนตรีแห่งราชอาณาจักรไทย`],['h',esc(G.name)],['n',`ฉายา "${esc(N.n)}"`],['p',`พ.ศ. ${y0} – ${y1} · ดำรงตำแหน่ง ${govSpan().n} ปี`],['p',endHeadTxt()],['g','เหตุการณ์สำคัญ'],...key.map(l=>['e',`พ.ศ. ${realY(l.year)} · ${esc(l.ev)}: ${esc(l.ch)}`])];
  if(!G.secDead) L.push(['g','ผู้อยู่เบื้องหลัง'],['p',`${S.i} ${esc(S.name)} เลขาฯ ส่วนตัว อยู่เคียงข้างจนวันสุดท้าย`]);
  L.push(['g','ประวัติศาสตร์จะจดจำ'],['p',esc(N.why)],['end','— จบ —']); return L; }
 function newTips(){ let S={}; try{ S=JSON.parse(localStorage.getItem('pm_newtip')||'{}'); }catch(e){} if(document.querySelector('.newtip,.tbintro')) return; for(const [sel,k,t] of NEWTIP){ if(S[k]) continue; const el=document.querySelector(sel); if(!el||!el.offsetParent) continue; const d=document.createElement('div'); d.className='newtip'; d.innerHTML=`${t}<button aria-label="รับทราบ">รับทราบ</button>`; if(k==='hud2'||k==='hudg'||k==='hudo'){ d.classList.add('fixedtip'); document.body.appendChild(d); } else el.before(d); d.querySelector('button').onclick=()=>{ S[k]=1; try{ localStorage.setItem('pm_newtip',JSON.stringify(S)); }catch(e){} d.remove(); }; break; } }
@@ -3423,7 +3355,6 @@ function yrLbl(ev){ const y=String(ev&&ev.yr||'').trim(); if(!y) return ''; if(e
   if(/อิงเหตุการณ์/.test(y)) return esc(y); const parts=y.split(' · '); const last=parts[parts.length-1];
   if(/^\d{4}(\s*[–-]\s*\d{2,4})?$/.test(last)) { parts[parts.length-1]='อิงเหตุการณ์ พ.ศ. '+last; return esc(parts.join(' · ')); }
   if(/^(พ\.ศ\.\s*)?\d{4}/.test(y)) return esc('อิงเหตุการณ์ '+(/^พ\.ศ\./.test(y)?y:'พ.ศ. '+y)); return esc(y); }
-function ngoTagify(root){ if(!root) return; root.querySelectorAll('.ngoline,.ngobox .prow b,.ngobox b').forEach(n=>{ if(n._tg) return; n._tg=1; NGOS.forEach(N=>{ const t=NGOTAG[N.id]; if(!t) return; const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT); let x; while((x=w.nextNode())){ const k=x.nodeValue.indexOf(N.n); if(k>=0&&x.nodeValue.indexOf(t)<0&&!(x.nodeValue.slice(k+N.n.length).startsWith(' ('))){ x.nodeValue=x.nodeValue.slice(0,k+N.n.length)+` (${t})`+x.nodeValue.slice(k+N.n.length); break; } } }); }); }
 /* ---- ข้อมูลกระทรวงที่ประเมินความเสี่ยง ---- */
 function riskSrc(ev,c){ const t=(c&&c.t||'')+' '+(c&&c.h||''); if(c&&c.k==='grey'||/ไอโอ|IO|ปล่อยข่าว|ใส่ร้าย/.test(t)) return 'ทีมยุทธศาสตร์พรรค';
   if(c&&['force','mil'].includes(c.k)) return 'กลาโหมและหน่วยความมั่นคง'; if(c&&c.k==='foreign') return 'กระทรวงการต่างประเทศ'; if(c&&c.k==='law'&&(c.legis||/กฎหมาย|พ\.ร\.บ|แก้รัฐธรรมนูญ/.test(t))) return 'สำนักงานคณะกรรมการกฤษฎีกา'; if(c&&c.k==='populist') return 'กระทรวงการคลัง'; if(c&&c.k==='royal') return 'สำนักเลขาธิการนายกฯ';
@@ -3464,7 +3395,7 @@ function byeMems(){ const D=G.secReqs||{}, good=[], bad=[]; const add=(L,t,w)=>{
    if(k==='news'){ const N=SECNEWS.find(n=>String(x.t||'').includes(n.t)); const M=N&&BYE_MEM[N.id]; if(!M) return; if(/^ไปร่วมงาน/.test(ch)) add(good,M.go,10); else if(/^ส่งของขวัญ/.test(ch)) add(good,M.gift,5); else add(bad,M.no,7); return; }
    const M=BYE_MEM[k]; if(!M) return; if(x.ok) add(good,/กระเป๋าตัวเอง/.test(ch)&&M.pocket||M.ok,/กระเป๋าตัวเอง/.test(ch)?9:k==='guard'?8:k==='sick'?8:6); else add(bad,M.no,k==='sick'?10:k==='guard'?9:6); });
   if(G.secKept) add(good,BYE_MEM.kept,9); if(G.secAutoDoneY) add(good,BYE_MEM.trust,4); const o=(p,q)=>q.w-p.w; return {good:good.sort(o).map(x=>x.t),bad:bad.sort(o).map(x=>x.t)}; }
-function byeMsg(){ const v=(typeof secRel==='function')?secRel():50, dead=endDied(), at=G.diedAt||{}, yrs=Math.max(1,Math.min(G.year,TOTAL_YEARS)-(G.oppDone?4:0)); let sd=0; [...String((G.name||'')+SEC().name+(G.over||'full')+G.year+v)].forEach(c=>{ sd=(sd*31+c.charCodeAt(0))%99991; }); const pk=(L,i)=>L[(sd+i*7)%L.length];
+function byeMsg(){ const v=(typeof secRel==='function')?secRel():50, dead=endDied(), at=G.diedAt||{}, yrs=Math.max(1,govSpan().n); let sd=0; [...String((G.name||'')+SEC().name+(G.over||'full')+G.year+v)].forEach(c=>{ sd=(sd*31+c.charCodeAt(0))%99991; }); const pk=(L,i)=>L[(sd+i*7)%L.length];
   const T=v>=75?'hi':v>=45?'mid':'low', ov=G.over, key=dead?(at.n&&BYE_OPEN['d_'+at.k]?'d_'+at.k:'d_any'):!ov?'full':BYE_OPEN[ov]?ov:'fall';
   const M=byeMems(), mem=[]; if(T==='hi') mem.push(...M.good.slice(0,2)); else if(T==='mid'){ if(M.good[0]) mem.push(M.good[0]); if(M.bad[0]&&!dead) mem.push((M.good[0]?'ก็มีวันที่{me}น้อยใจเหมือนกัน ':'')+M.bad[0]); } else { mem.push(...M.bad.slice(0,dead?1:2)); if(M.good[0]) mem.push('แต่{me}ก็ไม่ลืมเรื่องดีๆ นะ{kq} '+M.good[0]); }
   if(!mem.length){ const F=BYE_FILL.filter(([k])=>ov==='neverpm'?k==='late':k==='trip'?(G.trips||[]).length>=3:k==='late'?(typeof stressV==='function'&&stressV()>=60):true); mem.push(pk(F.length?F:BYE_FILL.slice(2),1)[1]); }
@@ -3475,7 +3406,6 @@ function byeMsg(){ const v=(typeof secRel==='function')?secRel():50, dead=endDie
 function agHard(e){ return !!(e&&(e.billOf||e.refOf||e._usr||e.mission||e.project||e.opening||e.chain||e.follow||e.planA||e.nmOf||e.legacy||e.gigopen||e.campaign||e.coup||e.urgent||e.gcr||e.secdeath||e.upr||e.mob||e._deferred||(typeof isElecEv==='function'&&isElecEv(e))||/^(nc|align|house_pick|camp_out|snap|reb)/.test(e.id||''))); }
 /* ---- พ.ศ. คู่ "ปีที่" เสมอ ---- */
 function beTagText(s){ return String(s).replace(/ปีที่ (\d{1,2})(?![\d\/–\-]| ?· ?พ\.ศ\.| ?\(พ\.ศ\.| ?ของ| ?–)/g,(m,n)=>{ const y=+n; if(!(y>=1&&y<=TOTAL_YEARS+4)) return m; return `ปีที่ ${y} (พ.ศ. ${realY(y)})`; }); }
-function beTag(root){ if(!root||typeof document==='undefined') return; const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('script,style,.hud,.yrpill,input,textarea')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}); const L=[]; let n; while((n=W.nextNode())) if(/ปีที่ \d/.test(n.nodeValue)) L.push(n); L.forEach(n=>{ const v=beTagText(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; }); }
 /* ---- HUD: 12 ค่าเป็นการ์ดรูปแบบเดียวกัน · หน้าปีงบประมาณใช้แบบย่ออัตโนมัติ ---- */
 function hudFix(h){ if(!h||h._b78) return; h._b78=1; const S=h.querySelector('.stats'), S2=h.querySelector('.stats2'); if(S&&S2){ [...S2.querySelectorAll('.st2')].forEach(x=>{ const ic=(x.querySelector('span')||{}).textContent||'', v=(x.querySelector('em')||{}).textContent||'', n=(x.querySelector('small')||{}).textContent||'', w=(x.querySelector('i b')||{style:{}}).style.width||'0%'; const d=document.createElement('div'); d.className='st x2 '+(x.classList.contains('bad')?'lv-bad':''); d.title=x.title||n; d.innerHTML=`<span class="si">${ic}</span><em>${v}</em><span class="sn">${n}</span><div class="bar"><i style="width:${w}"></i></div>`; S.appendChild(d); }); S2.remove(); }
   if(document.getElementById('ytabs')&&typeof hudOpen!=='undefined'&&!hudOpen) h.classList.add('mini'); }
@@ -3505,7 +3435,13 @@ function secSugFix(o){ if(!o||G.secDead) return; const sh=o.querySelector('.shee
 
 /* ---- 10) เลขาฯ เลื่อนหน้า: หัวข้อหยุดใต้แถบหมวด (รองรับแถบ 2 แถว) ---- */
 function stickyOff(){ let y=0; const h=document.querySelector('.hud'); const t=document.getElementById('ytabs'); [h,t].forEach(e=>{ if(!e) return; const cs=getComputedStyle(e); if(cs.position==='sticky'||cs.position==='fixed'){ const b=e.getBoundingClientRect().bottom; if(b>y) y=b; } }); if(t){ const top=parseFloat(getComputedStyle(t).top)||0; y=Math.max(y,top+t.offsetHeight); } return Math.round(y+10); }
-function scrollUnder(el){ if(!el) return; const y=el.getBoundingClientRect().top+window.scrollY-stickFor(el); window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }
+/* b259 · เลื่อนไปที่หัวข้อ: วัดตำแหน่งจริงของหัวข้อก่อนถูกตรึง (หัวข้อที่ค้างอยู่ใต้แท็บวัดตรงๆ จะเหมือนถึงแล้ว ชิปจึงเคยกดไม่ไปไหน) · หมวดท้ายหน้าเพิ่มที่ว่างให้เลื่อนถึง · กะพริบบอกว่าถึงแล้ว */
+function natTop(el){ const o=el.style.position; el.style.position='static'; const y=el.getBoundingClientRect().top+window.scrollY; el.style.position=o; return y; }
+function scrollUnder(el){ if(!el||typeof document==='undefined') return; for(let d=el.closest('details:not([open])');d;d=d.parentElement&&d.parentElement.closest('details:not([open])')) if(!(el.tagName==='SUMMARY'&&el.parentElement===d||el===d)) d.open=true; const tb=el.closest('.tabbody'), y=Math.max(0,natTop(el)-stickFor(el)); if(tb){ tb.style.removeProperty('--tail'); const room=document.documentElement.scrollHeight-innerHeight; if(y>room) tb.style.setProperty('--tail',Math.ceil(y-room+4)+'px'); }
+ window.scrollTo({top:y,behavior:typeof Motion!=='undefined'&&Motion.reduced()?'auto':'smooth'}); [450,900].forEach(t=>setTimeout(()=>{ if(!el.isConnected) return; const z=Math.max(0,natTop(el)-stickFor(el)); if(Math.abs(z-window.scrollY)>6) window.scrollTo({top:z}); },t)); /* หัวข้อที่เพิ่งกางหรือเพิ่งตรึงทำให้ระยะขยับ จึงวัดซ้ำ */ const h=el.matches('details')?el.querySelector(':scope > summary'):el; if(h){ h.classList.remove('navhit'); void h.offsetWidth; h.classList.add('navhit'); setTimeout(()=>h.classList.remove('navhit'),1000); } }
+/* b259 · หัวข้อรองและเนื้อหาของหมวดเดียวกันอยู่ในกล่องเดียว: ทำเครื่องหมายแถวแรกและแถวสุดท้ายที่มองเห็นจริง */
+function grpMark(){ /* ชิปที่หมวดปลายทางถูกซ่อน (ไม่มีข้อมูลให้ดู) ต้องไม่โชว์ ไม่งั้นกดแล้วเงียบ */ document.querySelectorAll('#app .catnav [data-hj],#app .catnav [data-tj]').forEach(b=>{ const h=document.getElementById(b.dataset.hj||b.dataset.tj); if(!h||getComputedStyle(h).display==='none') b.remove(); }); const tb=typeof document!=='undefined'&&$app&&$app.querySelector('.tabbody'); if(!tb||!document.querySelector('#ytabs,#otabs')) return; const set=L=>{ const V=L.filter(x=>!x.matches('.noinfo')&&x.offsetHeight>0); L.forEach(x=>{ x.classList.toggle('gx',V.includes(x)); x.classList.toggle('gx1',x===V[0]); x.classList.toggle('gxn',x===V[V.length-1]); }); };
+ let L=null; const flush=()=>{ if(L&&L.length) set(L); L=null; }; [...tb.children].flatMap(x=>x.matches('.opptgt')?[...x.children]:[x]).forEach(x=>{ if(x.matches('.tabdiv')){ flush(); L=[]; } else if(x.matches('.honlist')){ flush(); set([...x.children].filter(c=>c.matches('details'))); } else if(x.matches('.catnav,.secdock,#nx,script')) flush(); else if(L) L.push(x); }); flush(); }
 
 /* ---- 9) หัวข้อที่ข้างในมีปุ่มเดียว: วางปุ่มไว้บนหัวข้อ ไม่ต้องกางดู ---- */
 function sumActFix(){ document.querySelectorAll('#app .tabbody details').forEach(D=>{ const S=D.querySelector(':scope > summary'); if(!S||S.querySelector('.sumact')) return;
@@ -3552,7 +3488,6 @@ function invTidy(){ if(yearTab!=='inv') return; const tb=$app.querySelector('.ta
   tb.querySelectorAll('button.btn.red').forEach(b=>{ if(/วางแผน|ประกาศอุทยาน/.test(b.textContent)) b.classList.add('invgo'); });
   if(!tb.querySelector('.capline')){ const v=capV(); const first=tb.querySelector('.tabdiv'); const html=`<div class="capline ${v<45?'bad':''}">🏛️ ประสิทธิภาพรัฐบาล <b>${v}/100</b> · ${v<45?'ต่ำกว่า 45: โครงการที่ใกล้เสร็จเสี่ยงช้า 1 ปีและงบบานปลาย ยกระดับได้ที่แท็บการปกครอง':'45 ขึ้นไป: โครงการเดินตามกำหนด ถ้าต่ำกว่า 45 จะเสี่ยงช้าและงบบานปลาย'}</div>`; if(first) first.insertAdjacentHTML('afterend',html); else tb.insertAdjacentHTML('afterbegin',html); } }
 function headline(t){ for(const [re,s] of HEADL){ if(re.test(t)) return t.replace(re,s); } return t.replace(/\s*\(ดู[^)]*\)\s*$/,''); }
-function slogDue(){ return G&&!G.over&&!G.preElection&&Math.ceil(G.year/4)===2&&!(G.slogans||[]).some(s=>s.term===2)&&!G.secDead; }
 function sloganMemo(next){ const ex=shuffle(SLOGEX.slice()).slice(0,2); const o=document.createElement('div'); o.className='overlay';
   o.innerHTML=`<div class="sheet modal pmemo slogmemo"><div class="pmhead"><span class="pmav">${SEC().i}</span><div><b>${secTitle()}</b><small>เรื่องส่วนตัวนอกวาระ · ปีละไม่เกินหนึ่งเรื่อง</small></div></div>
    <div class="pmcard"><div class="pmico">🧒</div><h2>วันเด็กปีนี้ ท่านต้องมอบคำขวัญวันเด็ก</h2><p>คำขวัญจะติดอยู่ในตำราและป้ายทุกโรงเรียน คนจะจำและเอามาเทียบกับผลงานจริงของรัฐบาล ถ้าทำได้ตรงกันจะถูกชม ถ้าย้อนแย้งจะถูกขุดมาแขวะ</p></div>
@@ -3740,7 +3675,7 @@ function tipFloat(){ if(typeof document==='undefined') return; let B=document.qu
   let at=null; const seen=tipRead(), shown=e=>{ const d=e.closest('details'); return (!d||d.open)&&e.parentElement.getClientRects().length>0; }; let t=[...tb.querySelectorAll('.tip.ptip,.tip[data-tip],.newtip')].find(shown), k='';
   if(t) at=t.matches('.ptip')?null:t.nextElementSibling;
   if(!t){ const m=[...tb.querySelectorAll('.tipmk')].find(x=>!seen[tipId(x.dataset.t)]&&x.closest('details[open]')&&shown(x)); if(!m) return; k=tipId(m.dataset.t); at=m.closest('details').querySelector('summary'); t=document.createElement('div'); t.className='newtip'; t.innerHTML=`${esc(m.dataset.t)}<button type="button">เข้าใจแล้ว</button>`; t.querySelector('button').onclick=()=>{ const o=tipRead(); o[k]=1; try{ localStorage.setItem('pm_tipln',JSON.stringify(o)); }catch(e){} t.remove(); }; }
-  B=document.createElement('div'); B.className='tipfl'; B.setAttribute('role','status'); B._tb=tb; t.classList.remove('fixedtip'); t.classList.remove('pinned'); const pg=t.matches('.ptip'); B.appendChild(t); t.hidden=false; document.body.appendChild(B); try{ coachFix(); }catch(e){} B._at=()=>pg?(yearTab==='sum'&&document.querySelector('#app .tabbody .ovsec > summary')||document.querySelector('#ytabs .tab.on')):at; tipPoint(); setTimeout(tipPoint,450); }
+  B=document.createElement('div'); B.className='tipfl'; B.setAttribute('role','status'); B._tb=tb; t.classList.remove('fixedtip'); t.classList.remove('pinned'); const pg=t.matches('.ptip'); B.appendChild(t); t.hidden=false; document.body.appendChild(B); try{ coachFix(); }catch(e){} [350,800].forEach(d=>setTimeout(()=>{ if(B.isConnected) tipPoint(); },d)); /* หน้ายังจัดตัวหลังเปิดได้ 2–6px วัดซ้ำให้ชี้ตรงชื่อแท็บ */ B._at=()=>pg?(yearTab==='sum'&&document.querySelector('#app .tabbody .ovsec > summary')||document.querySelector('#ytabs .tab.on')):at; tipPoint(); setTimeout(tipPoint,450); }
 /* b257 · ทิปชี้ไปที่สิ่งที่พูดถึงเสมอ: หน้าสรุปชี้หัวข้อสถานการณ์ · ทิปของแท็บชี้ชื่อแท็บ · ทิปในหัวข้อชี้หัวข้อนั้น */
 function tipPoint(){ const B=document.querySelector('.tipfl'), a=B&&B._at&&B._at(); document.querySelectorAll('.tippin').forEach(x=>{ if(x!==a) x.classList.remove('tippin'); }); if(!B||!a||!a.isConnected) return; const r=a.getBoundingClientRect(), h=B.offsetHeight, bw=B.offsetWidth; if(!r.height||!h) return;
   /* อยู่ในพิกัดของหน้า จึงเลื่อนไปพร้อมเรื่องที่ชี้ ลอยทับเนื้อหา ไม่ดันเนื้อหา · เลือกข้างครั้งเดียวตอนเปิด */ if(!B.dataset.pin) B.dataset.pin=r.bottom+h+110>innerHeight&&r.top-h>130?'down':'up'; a.classList.add('tippin'); const yt=a.closest('#ytabs'), stuck=!!yt&&getComputedStyle(yt).position==='sticky'&&Math.abs(yt.getBoundingClientRect().top-parseFloat(getComputedStyle(yt).top))<1.5; /* แถบแท็บค้างบนจอแล้ว ป้ายค้างตามโดยไม่สั่น */ B.style.position=stuck?'fixed':''; B.style.top=Math.round((B.dataset.pin==='down'?r.top-h-14:r.bottom+14)+(stuck?0:window.scrollY))+'px'; const x=Math.max(bw/2+8,Math.min(document.documentElement.clientWidth-bw/2-8,r.left+r.width/2)); B.style.left=x+'px'; B.style.setProperty('--ax',Math.max(18,Math.min(bw-18,r.left+Math.min(r.width/2,90)-x+bw/2))+'px'); }
@@ -3775,10 +3710,6 @@ function rpEvent(R){ return {id:'rp_'+R.id,rpOf:R.id,cat:'โครงการ�
   c:[{t:'ตั้งงบศึกษาความเป็นไปได้ อีก 2 ปีผลออกแล้วค่อยตัดสินว่าจะสร้างไหม',k:'tech',pc:2,fx:{cash:-1},rpStudy:1,h:`ตั้งงบศึกษา${R.n}`,r:'นักวิชาการเห็นด้วย อีก 2 ปีจะได้ผลศึกษามาตัดสินใจ'},
      {t:'ชะลอไว้ก่อน ยังไม่ใช้งบ',k:'nation',pc:0,fx:{},h:`รัฐบาลชะลอ${R.n}`,r:'ไม่เสียอะไร แต่เรื่องยังค้างอยู่ในกระแส'},
      {t:'ประกาศยกเลิกแนวคิดนี้ให้ชัด จะได้ไม่มีการเก็งกำไรที่ดิน',k:'law',pc:1,fx:{img:1},grp:{[R.grp]:4},rpCancel:1,h:`รัฐบาลยกเลิก${R.n}`,r:'ราคาที่ดินที่ถูกปั่นไว้ร่วงลง คนที่หวังโครงการผิดหวัง'}]}; }
-function rpResult(R){ return {id:'rpr_'+R.id,rpOf:R.id,follow:true,cat:'โครงการพัฒนาชาติระยะยาว',yr:`ผลศึกษาที่สั่งไว้ปีที่ ${(G.rproj[R.id]||{}).y}`,title:`${R.i} ผลศึกษา${R.n}ออกแล้ว`,
-  d:`ทีมศึกษาสรุปว่าโครงการทำได้จริง ถ้าเดินหน้าจะใช้งบก้อนใหญ่ แต่ได้เศรษฐกิจและฐานเสียงในพื้นที่ที่ผ่าน`,
-  c:[{t:'อนุมัติเดินหน้า บรรจุในแผนลงทุนระยะยาว',k:'tech',pc:6,fx:{cash:-6,eco:3},reg:R.reg,h:`อนุมัติ${R.n}`,r:'นักลงทุนตอบรับ คนในพื้นที่รอใช้'},
-     {t:'เก็บผลศึกษาเข้าลิ้นชัก ยังไม่ถึงเวลา',k:'nation',pc:0,fx:{img:-1},h:`ผลศึกษา${R.n}ถูกเก็บเข้าลิ้นชัก`,r:'ประหยัดงบ แต่ถูกวิจารณ์ว่าเสียงบศึกษาเปล่า'}]}; }
 /* ---- เลขาฯ พาทำ: เรื่องสัญญาหาเสียงค้าง → เลขาฯ แทรกร่างเข้าแฟ้มวาระให้เลย แล้วแจ้ง (ทุนจ่ายตอนตัดสินในวาระ) ---- */
 function promBillable(){ const Q=(G.turnEvents||[]).map(e=>e.billOf).filter(Boolean); return (G.promises||[]).filter(p=>{ const P=PRD[p.id]; return P&&!p.done&&!P.nobtn&&!Q.includes(p.id)&&!(G.promBill&&G.promBill[p.id]===G.year)&&!(G.promTry&&G.promTry[p.id]===G.year); }); }
 
@@ -4048,8 +3979,6 @@ function choose(ev, ch){
   return res;
 }
 
-function bidRival(id){ if(!['olympic','worldcup','expo'].includes(id)) return null; const t=thaiComp(); const L=RIVALS.filter(r=>r.id!=='ph'&&G.rival[r.id]>t-5).sort((a,b)=>G.rival[b.id]-G.rival[a.id]); return L[0]||null; }
-function bidPenalty(id){ const r=bidRival(id); return r?Math.max(0,(G.rival[r.id]-thaiComp())/10):0; }
 function missionScore(m){
   const M=MD[m.id]; let sc=m.mp - bidPenalty(m.id);
   for(const k in M.req) sc += (G.s[k]-M.req[k])/8;
@@ -4268,26 +4197,13 @@ function electionTable(es){
    <table><tr><th>พรรค</th><th>เขต</th><th>บัญชีฯ</th><th>รวม</th><th>คะแนน%</th></tr>${ids.map(id=>`<tr class="${id==='gov'?'me':''}"><td><span class="pdot" style="background:${PT[id].color}"></span> ${PT[id].icon} ${PT[id].name}</td><td>${es.dist[id]}</td><td>${es.list[id]}</td><td><b>${es.tot[id]}</b></td><td>${es.pct[id].toFixed(1)}</td></tr>`).join('')}</table>
    <div class="dlabel">ส.ส.เขตของท่านรายภูมิภาค</div><div class="deltas">${REGIONS.map(R=>`<span class="d">${R.icon} ${R.n} ${es.byReg[R.id].gov}/${R.seats}</span>`).join('')}</div></div>`;
 }
-function newsVoices(res){
-  const d=k=>Math.round((res.after[k]||0)-(res.before[k]||0)); const out=[];
-  const VK={force:'"ส่งเจ้าหน้าที่มาจัดการ แทนที่จะมานั่งคุยกับเรา"',mil:'"เอาทหารมาแก้ปัญหาชาวบ้าน มันใช่เหรอ"',grey:'"ข้างบนได้ประโยชน์ ชาวบ้านรับกรรม"',gamble:'"เอาอนาคตลูกหลานไปเสี่ยงดวง"',populist:'"แจกวันนี้ แล้วใครจ่ายหนี้พรุ่งนี้"',tech:'"ตัวเลขสวยบนกระดาษ แต่ปากท้องเรายังเหมือนเดิม"'};
-  if(res.late) out.push(['👩‍🌾','ชาวบ้าน','"รอแล้วรออีก กว่ารัฐจะสั่งการ ทุกอย่างก็สายไปแล้ว"']);
-  else if(res.hear) out.push(['👩‍🌾','ชาวบ้าน',d('pop')<0?'"ไม่ได้อย่างที่ขอทั้งหมด แต่อย่างน้อยรัฐบาลก็เปิดเวทีให้เราพูด"':'"ดีที่รัฐบาลมาฟังพวกเราก่อนตัดสินใจ"']);
-  else if(d('pop')>=3) out.push(['👩‍🌾','ชาวบ้าน','"เรื่องนี้รัฐบาลทำถูกใจพวกเรา"']); else if(d('pop')<=-3&&/ฟ้อง|หมิ่น|ดำเนินคดี|แจ้งความ/.test((res.chT||'')+' '+(res.h||''))) out.push(['🧑‍🎓','คนรุ่นใหม่','"ใช้คดีความปิดปากคนวิจารณ์ แบบนี้ต่อไปใครจะกล้าพูด"']); else if(d('pop')<=-3) out.push(['👩‍🌾','ชาวบ้าน',VK[res.k]||(res.major?'"เรื่องใหญ่ขนาดนี้ ไม่เปิดประชาพิจารณ์ถามพวกเราเลย"':'"ตัดสินใจแบบนี้ เดือดร้อนกันทั้งบาง"')]);
-  if(d('eco')>=2) out.push(['💼','นักธุรกิจ','"ตลาดตอบรับดี นักลงทุนเริ่มกลับมา"']); else if(d('eco')<=-2) out.push(['💼','นักธุรกิจ','"ต้นทุนพุ่ง ยอดขายหาย ใครจะรับผิดชอบ"']);
-  if(d('law')>=3) out.push(['⚖️','นักวิชาการกฎหมาย','"เป็นบรรทัดฐานที่ดีของนิติรัฐ"']); else if(d('law')<=-3) out.push(['⚖️','นักวิชาการกฎหมาย','"นี่คือการเหยียบกฎหมายต่อหน้าประชาชน"']);
-  if(d('cor')>=3) out.push(['🔎','องค์กรต้านโกง','"กลิ่นไม่ดีเลย เราจะยื่นตรวจสอบ"']); else if(d('cor')<=-3) out.push(['🔎','องค์กรต้านโกง','"ก้าวสำคัญ ขอให้ทำจริงจนสุดทาง"']);
-  if(d('intl')>=3) out.push(['🌏','สื่อต่างชาติ','"ไทยกำลังส่งสัญญาณบวกให้โลก"']); else if(d('intl')<=-3) out.push(['🌏','สื่อต่างชาติ','"ไทยถอยหลังอีกก้าว"']);
-  if(d('mil')<=-4) out.push(['🎖️','นายทหาร','"รัฐบาลกำลังเล่นกับไฟ"']);
-  return out.length?`<div class="nvoices">${out.slice(0,3).map(v=>`<div><span>${v[0]}</span><b>${v[1]}</b> ${v[2]}</div>`).join('')}</div>`:'';
-}
 
 function endYear(){
   const d = yearDrift();
   if(G.over) return renderEnd();
   try{ newsArcPut(G.year); }catch(e){} G.year++; if(typeof snapJumpApply==='function') snapJumpApply();
   d.done = completeProjects();
-  checkCollapse();
+  const wasOver=G.over; checkCollapse(); if(G.over&&!wasOver) G.overTurn=1; /* ล้มตอนขึ้นปีใหม่ ปีใหม่จึงยังไม่ได้เริ่ม */
   if(G.over || G.year>TOTAL_YEARS) return renderEnd();
   buildTurn(); evIndex=0; yearTab='sum';
   if((G.year-1)%4===0) return renderTermReport((G.year-1)/4, d);
@@ -4376,16 +4292,9 @@ function voteTally(v){ const row=(i,n,x,c)=>`<div class="vtrow ${c}"><span>${i} 
   return `<div class="votetally"><div class="dlabel">🗳️ ผลการลงมติ</div>${row('✅','เห็นด้วย',v.yes,'y')}${row('❌','ไม่เห็นด้วย',v.no,'n')}${row('⚪','งดออกเสียง',v.abst,'a')}${v.absent?`<small>ไม่มาประชุม/ไม่ลงคะแนน ${v.absent} · ต้องได้เห็นด้วยมากกว่าไม่เห็นด้วยจึงผ่าน</small>`:''}</div>`; }
 
 /* ---- ฉลองความสำเร็จ: คอนเฟตติ + แถบข่าวดี (คู่กับแถบระทึกของวาระฉุกเฉิน) ---- */
-function confetti(host){ if(typeof document==='undefined') return; try{ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return; }catch(e){} const w=document.createElement('div'); w.className='confetti'; const C=['#c9a24a','#e4572e','#2e86c1','#6fae6a','#d94a72','#f2c14e'];
-  for(let i=0;i<70;i++){ const s=document.createElement('i'); s.style.left=Math.random()*100+'%'; s.style.background=C[i%C.length]; s.style.animationDelay=(Math.random()*.9)+'s'; s.style.animationDuration=(2.2+Math.random()*1.6)+'s'; s.style.transform=`rotate(${Math.random()*360}deg)`; if(i%3===0) s.style.borderRadius='50%'; w.appendChild(s); }
-  document.body.appendChild(w); setTimeout(()=>w.remove(),4600); }
 
 /* ---- ไปที่หมวด: หัวข้อหยุดใต้แถบแท็บที่ตรึงไว้เสมอ ---- */
 function stickVar(){ try{ document.documentElement.style.setProperty('--stickoff',stickyOff()+'px'); }catch(e){} }
-function burTips(){ const B=b10(); B.capY=B.capY||{}; const A=CAPACT.find(x=>x.id==='bur'); const done=B.capY.bur===G.year;
-  const L=[['🏢','ปฏิรูประบบราชการ','+3 ต่อปี นาน 3 ปี',`<button class="lvb${done?cant('ทำไปแล้วปีนี้'):G.pc<A.pc?cant(whyPC(A.pc)):''}" data-cap10="bur">ทำเลย <small>🎖️${A.pc} 💸${A.cash}</small></button>`],
-   ['🗂️','แต่งตั้งปลัดและอธิบดีตามผลงาน','+6 (วาระแต่งตั้งประจำปี)',''],['💻','ปฏิรูปสู่รัฐบาลดิจิทัล','สูงสุด +14 (เมื่อวาระนี้มา)',''],['👟','ลงพื้นที่แบบเต็มรูปแบบ','+1 ต่อครั้ง (แท็บนโยบาย)',''],['🧾','เลือกตัวเลือกที่ติดป้าย 🏢 ราชการ','ดูผลในการ์ดตัวเลือก','']];
-  return `<div class="burtips"><div class="dlabel">💡 วิธีเพิ่มประสิทธิภาพราชการ${B.burPlan>0?` · กำลังปฏิรูปอีก ${B.burPlan} ปี`:''}</div>${L.map(([i,n,e,b])=>`<div class="btrow"><span class="bti">${i}</span><div><b>${n}</b><small>${e}</small></div>${b}</div>`).join('')}<p class="sechint">⚠️ ลดลงเมื่อวางคนของพรรคคุมกระทรวง หรือเลือกทางลัดที่ข้ามขั้นตอนราชการ</p></div>`; }
 function pjVerb(P){ return PJVERB[P&&P.id]||'เริ่มก่อสร้าง'; }
 
 /* ---- ประมูล: กล่องยื่นประมูลใช้สีพื้นเดียวกับหน้า · ปุ่มรองโปร่งใส ---- */
@@ -4530,7 +4439,6 @@ function saGate(g){ document.querySelectorAll('.sagate').forEach(x=>x.remove());
   document.body.appendChild(o);
   o.querySelector('[data-g=back]').onclick=()=>{ o.remove(); const S=saState(); S.cur=null; yearTab='sum'; renderYear(null); window.scrollTo(0,0); };
   o.querySelector('[data-g=go]').onclick=()=>{ o.remove(); G._saGateY=G.year; if(g.bud) G.budYear=G.year; if(g.adv.length) G.advSeen=G.year; const n=document.getElementById('nx'); if(n) n.click(); }; }
-function saNextItem(){ const S=saState(); return saItems().find(x=>S.st[x.key]==='todo'&&x.key!==S.cur); }
 
 /* =================== b109: ข้อมูลประกอบการตัดสินใจแบบนายกฯ จริง (ต่อยอดระบบข่าวกรอง relV / สั่งตรวจสอบ I.v เดิม) ===================
    ปัญหา: ตัวเลือกบอกแต่ข้อดี ไม่บอกข้อเสีย → ผู้เล่นนับ 👍 แล้วกดข้อที่ดูดีสุดได้ทุกครั้ง
@@ -4576,7 +4484,6 @@ function advOf(ev){ const C=ev.c.map((c,i)=>({c,i})).filter(x=>x.c&&!x.c.trip); 
   const n=new Set([mn,fin,whip,sec].filter(Boolean).map(x=>x.i)).size;
   if(n===1){ const x=mn||fin||whip||sec; return `<div class="advbox advone"><span>🗣️ <b>ความเห็นในทำเนียบ</b> ทุกฝ่ายเห็นตรงกัน: ${nm(x)}</span><small>ทุกฝ่ายอ่านจากรายงานชุดเดียวกับท่าน ถ้ารายงานพลาดก็พลาดด้วยกัน</small></div>`; }
   return `<details class="advbox"><summary>🗣️ ความเห็นในทำเนียบ · ${n===1?'ทุกฝ่ายเห็นตรงกัน':`แนะนำ ${n} ทางต่างกัน`}</summary><ul>${L.join('')}</ul><small>แต่ละฝ่ายมองจากมุมของตัวเอง ท่านเป็นคนตัดสิน</small></details>`; }
-function oppLeader(){ const L=OPP.filter(id=>!G.coalition.includes(id)&&(G.seats[id]||0)>0).sort((a,b)=>(G.seats[b]||0)-(G.seats[a]||0)); const pid=L[0]; if(!pid) return null; G.oppLd=G.oppLd||{}; if(!G.oppLd[pid]){ const used=Object.values(G.oppLd); G.oppLd[pid]=OPPLD_N.find(n=>!used.includes(n))||pick(OPPLD_N); } return {pid,name:G.oppLd[pid],P:PT[pid]}; }
 function newsBuild(Y){ const L=(G.log||[]).filter(l=>l.year===Y&&l.k!=='campaign'&&!(l.k==='broken'&&promLogDone(l))); if(!L.length) return null;
   const w=l=>(l.harm||[]).reduce((a,x)=>a+(x.w||0),0)*2+(['broken','promise','grey','force','populist','shady'].includes(l.k)?3:0)+(l.ok===false?3:0);
   const S=[...L].sort((a,b)=>w(b)-w(a)); const main=S[0], subs=S.filter(l=>l!==main&&l.ev!==main.ev).slice(0,2);
@@ -4586,6 +4493,9 @@ function newsBuild(Y){ const L=(G.log||[]).filter(l=>l.year===Y&&l.k!=='campaign
   const q=broken?`สัญญาไว้ว่า${String(broken.ch).replace(/^ผิดสัญญา:\s*/,'')} แล้วไปไหน? ประชาชนจำได้นะครับ`:grey?'ดีลใต้โต๊ะแบบนี้ ประชาชนไม่ลืมแน่นอน':G.s.pop>=60?'ความนิยมสูงไม่ได้แปลว่าทำถูกทุกเรื่องนะครับ':G.s.eco<40?'เศรษฐกิจแบบนี้ รัฐบาลจะโทษใครอีก?':'ปีหน้าเจอกันในสภาครับ เตรียมคำตอบไว้ให้ดี';
   const isB=broken&&main===broken; return {Y,main:{k:main.k,t:`${NEWS_HEADK[isB?'broken':main.k]||''} ${String(main.ch||main.ev).replace(/^ผิดสัญญา:\s*/,'')}`.trim(),ev:isB?'สัญญาหาเสียงที่ยังไม่ได้ทำ':String(main.ev).replace(/ปี \d+$/,'').trim()},subs:subs.map(l=>`${String(l.ev).replace(/ปี \d+$/,'').trim()}: ${String(l.ch).replace(/^ผิดสัญญา:\s*/,'ผิดสัญญา ')}`),nick:STYLE[dom]||'นายกฯ สายกลาง ไม่สุดทางไหน',toon:NEWS_TOON[dom]||['🧑‍💼☕📰','"ปีนี้ขอเงียบๆ บ้าง"'],ds,opp:O?{name:O.name,party:O.P.name,icon:O.P.icon,q}:null}; }
 /* b213: เก็บผลงานรายปีทุกปีไว้ถาวร (ไม่ถูกแทนที่เมื่อเข้าปีใหม่หรือช่วงเลือกตั้ง) · ปี สมัย ปีในสมัย บทบาท ผูกกับปีจริง */
+/* b259 · ช่วงเวลาที่เป็นรัฐบาลจริง ใช้ที่เดียวทุกหน้า: ไม่นับปีที่ถูกตัดจากการเลือกตั้งก่อนกำหนด ไม่นับสมัยฝ่ายค้าน และไม่นับปีที่ยังไม่ได้เริ่มบริหาร */
+function lastLivedY(){ const sk=(G&&G.skipped)||[]; if(G.over&&G.overTurn) return prevPlayedY(); let v=Math.min(G.year,TOTAL_YEARS); while(v>1&&sk.includes(v)) v--; return v; }
+function govSpan(){ const sk=(G&&G.skipped)||[], a=G.oppDone?5:1, b=Math.max(a,lastLivedY()), Y=[]; for(let y=a;y<=b;y++) if(!sk.includes(y)) Y.push(y); return {n:Y.length,a,b,term:Math.ceil(b/4)-(G.oppDone?1:0),cut:sk.filter(y=>y>=a).length}; }
 function prevPlayedY(y){ const sk=(G&&G.skipped)||[]; let v=(y===undefined?G.year:y)-1; while(v>=1&&sk.includes(v)) v--; return v>=1?v:0; }
 function newsArcPut(Y,N){ if(!G||!(Y>=1)||(G.skipped||[]).includes(Y)) return; G.yrRec=G.yrRec||{}; if(!G.yrRec[Y]) G.yrRec[Y]=tlInfo(Y); if(N&&N.Y===Y) (G.newsArc=G.newsArc||{})[Y]=N; }
 /* b241 · ผลงานรายปี: การ์ดแบบเดียวกับการ์ดอื่น บอกฉายาและตัวชี้วัดที่เปลี่ยนมากสุดของปีนั้น แตะเปิดฉบับเต็ม (เดิมเป็นลิงก์เรียงกัน และ พ.ศ. ซ้ำ 2 ครั้งเพราะตัวเติมปีจริงทำงานซ้ำกับที่เขียนไว้) */
@@ -4693,8 +4603,6 @@ function saVerb(it){ const el=it.el||''; let m=el.match(/data-prid="?([\w]+)/); 
 /* =================== b117: ย่อแถบสถานะ (HUD) ให้เหลือ 3 แถว — ทุกหน้า ยกเว้นหน้าพิจารณาวาระ ===================
    แถว 1: ปี/สมัย + ปุ่ม · แถว 2: 12 ค่าเป็นชิปไอคอน+ตัวเลข (ค่าที่อันตรายเป็นสีแดง) เลื่อนแนวนอนได้ · แถว 3: ทุน · ความเครียด · ที่นั่ง
    ผู้เล่นเลือกเอง (ปุ่ม ⤒/⤓) และเกมจำค่าไว้ */
-function hudCompactOn(){ try{ return localStorage.getItem('pm_hudc')==='1'; }catch(e){ return false; } }
-function hudIsEvent(){ return !!document.querySelector('#app .choices, #app .confirmbar'); }
 function hudCompactApply(){ const h=document.querySelector('.hud'); if(!h) return; const ev=hudIsEvent(), on=hudCompactOn()&&!ev; h.classList.toggle('compact',on); const b=h.querySelector('[data-hudc]'); if(b){ b.hidden=ev; b.textContent=on?'⤓':'⤒'; b.setAttribute('aria-label',on?'ขยายแถบสถานะ':'ย่อแถบสถานะ'); } requestAnimationFrame(()=>{ try{ setHudH(); }catch(e){} }); }
 function capWeak(){ const P=capParts(); return Object.keys(CAPINFO).sort((a,b)=>P[a]-P[b])[0]; }
 function capGo(){ /* b180: ระหว่างพิจารณาวาระไม่พาออกจากแฟ้ม (เดิมกลับมาแล้วเริ่มวาระ 1 ใหม่ #14) */ if(typeof document!=='undefined'&&document.querySelector('#app .pg-event, #app .choices, #app .confirmbar')) return capInfoModal();
@@ -4765,8 +4673,6 @@ function agEnforce(){ const E=G&&G.turnEvents; if(!E||G.elecMode) return; let ov
 /* 2) พาไปแล้วบอกว่าทำอะไรต่อ: กล่อง 👉 ทำต่อ เหนือจุดที่ต้องทำ */
 function goGuide(el,txt){ try{ document.querySelectorAll('.goguide').forEach(x=>x.remove()); if(!el) return; let t=el.closest('.mcard,.opt,.prow,.lvrow,.row,.capr,.btrow')||el; if(t!==el&&t.getBoundingClientRect().height>160) t=el; const lab=(el.matches('button')?el:el.querySelector('button'))||null, nm=lab?lab.textContent.replace(/\s+/g,' ').trim().slice(0,36):'';
   const msg=txt||(nm?`กด "${nm}" ที่กระพริบอยู่`:'ดูรายการที่กระพริบอยู่ แล้วเลือกทำ'); t.insertAdjacentHTML('beforebegin',`<div class="infobox goguide" role="status"><b>👉 ทำต่อ:</b> ${esc(msg)}</div>`); }catch(e){} }
-function hudMode(){ return hudCompactOn()&&!hudIsEvent()?'c':hudOpen?'d':'n'; }
-function hudBtnSync(){ const h=document.querySelector('.hud'); if(!h) return; const b=h.querySelector('[data-hud]'); if(!b) return; let m=hudMode(); if(m==='d'&&hudIsEvent()) m='d'; const [i,t]=m==='d'&&hudIsEvent()?['▴','แถบสถานะแบบปกติ']:HUDM[m]; b.textContent=i; b.setAttribute('aria-label',t); b.title=t; }
 /* 2) สัญญาหาเสียงที่ยื่นร่างได้: รวมเป็นเรื่องเดียว มีปุ่มยื่นร่างแยกตามชื่อนโยบาย */
 function saPromOpen(){ const PB=G.promBill||{}; return (G.promises||[]).filter(p=>!p.done&&PB[p.id]!==G.year&&PRD[p.id]&&!PRD[p.id].nobtn&&!PRD[p.id].auto&&p.id!=='evote'); }
 /* ป้ายลอย: ไม่ต้องมีปุ่ม "พาไปที่ปุ่ม" แล้ว เพราะเลื่อนถึงให้เลย */
@@ -4786,7 +4692,7 @@ function evLayout(){ const s=$app&&$app.querySelector('.sheet.pg-event'); if(!s|
     box.appendChild(x); }); ch.before(box);
   const cw=box.querySelector('.capwhere'); if(cw) cw.remove(); }
 /* ---- 2) HUD เหลือ 2 ระดับ: ย่อเล็กมาก (แถวเดียว) / ย่อเล็ก ใช้ได้ทุกหน้า ---- */
-function hudXs(){ try{ if(typeof document!=='undefined'&&document.querySelector('#app .pg-event')) return false; /* b180: หน้าพิจารณาวาระใช้ HUD เต็มพร้อมชื่อเสมอ (#13) */ return localStorage.getItem('pm_hudm')!=='s'; }catch(e){ return true; } }
+function hudXs(){ try{ if(typeof document!=='undefined'&&document.querySelector('#app .pg-event')) return false; /* b180: หน้าพิจารณาวาระใช้ HUD เต็มพร้อมชื่อเสมอ (#13) */ return !(G&&G.hudY===G.year); /* b259: ขึ้นปีใหม่เริ่มแบบย่อเสมอ ขยายไว้มีผลเฉพาะปีนั้น */ }catch(e){ return true; } }
 /* ---- 4) ปุ่มที่เป็นตัวสุดท้ายของกล่อง (ไม่มีอะไรต่อ ไม่มีปุ่มอื่นในแถวเดียวกัน) ยาวเต็มกล่อง ทุกหน้า ทุกป๊อปอัป ---- */
 function isBoxEl(el){ const cs=getComputedStyle(el); const bw=parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth)+parseFloat(cs.borderLeftWidth); const a=(cs.backgroundColor.match(/[\d.]+/g)||[])[3]; const bg=cs.backgroundColor!=='transparent'&&!(a!==undefined&&+a===0); return (bw>0&&cs.borderStyle!=='none')||bg; }
 function fitBottomBtns(root){ if(!root||typeof getComputedStyle==='undefined') return; root.querySelectorAll('button.lvb,button.btn,button.sabtn').forEach(b=>{ try{ if(b.classList.contains('u-btmfull')||b.closest('.hud,.choices,.tabs,#ytabs,.catnav,.qrow,.secbar,.cabquick,.cpills,.saact,.memo-head,.sadock,.secdock,.toast,.coachpop,.bstep.done')||b.matches('.hbtn,.saskip,.cabbtn,[data-close]')) return;
@@ -4874,7 +4780,7 @@ function legRank(){ try{ const me=myLegacy(); return LEGENDS.filter(L=>L.sc>me).
 /* ACHS อยู่ในทะเบียน b144 */
 function runSnap(){ const E=endGrade(), N=(()=>{ try{ return pmNick(); }catch(e){ return {n:''}; } })(), C=(()=>{ try{ return legacyCats(); }catch(e){ return []; } })();
   const top=C.filter(c=>!c.neg).sort((a,b)=>b.v-a.v)[0], neg=C.filter(c=>c.neg&&c.v>=55).map(c=>c.n);
-  return {id:Date.now().toString(36), at:Date.now(), nm:G.name||'', y0:typeof realY==='function'?realY(1):0, yrs:G.over?Math.max(1,G.year-1):Math.min(G.year,TOTAL_YEARS), over:G.over||'', full:!G.over&&G.year>TOTAL_YEARS,
+  return {id:Date.now().toString(36), at:Date.now(), nm:G.name||'', y0:typeof realY==='function'?realY(govSpan().a):0, yrs:Math.max(1,govSpan().n), over:G.over||'', full:!G.over&&G.year>TOTAL_YEARS, opp:G.oppDone?1:0,
    grade:E.g[0], gradeN:E.g[1], dev:E.dev?1:0, style:E.st[1], styleI:E.st[0], nick:N.n||'', top:top?top.i+' '+top.n:'', neg, sc:(G.scenes||[]).map(x=>x.id), scY:(G.scenes||[]).map(x=>x.year),
    strikes:(G.strikeLog||[]).length+(G.strikes||0), stMax:G.stMax||0, force:G.forceN||0, kept:(G.kept||0)+(G.promises||[]).filter(p=>p.done).length, broken:G.broken||0,
    loan:(G.ach||[]).some(a=>/^กู้เงินจาก/.test(a.t)), her:(G.herDone||[]).length, rank:legRank(), di:devIndex(), newAch:[]}; }
@@ -4925,7 +4831,7 @@ function momentOf(e,neg){ const S=neg?NEGMAP[e.id]:SCMAP[e.id]; if(!S) return nu
    head:ctx&&ctx!==S.n?`${S.n}: ${ctx}`:S.n, desc:S.h, sig:neg?(S.k==='turn'?'จุดเปลี่ยนที่ส่งผลต่อทุกการตัดสินใจหลังจากนั้น':'บทเรียนที่ประวัติศาสตร์จะไม่ลืม'):(S.t>=4?'หมุดหมายระดับประวัติศาสตร์ชาติ · ':S.t>=3?'ผลงานสำคัญของรัฐบาล · ':'')+(MSIG[S.c]||'')}; }
 function timelineOf(){ const L=[...(G.scenes||[]).map(e=>momentOf(e,false)),...(G.negs||[]).map(e=>momentOf(e,true))].filter(Boolean); return L.sort((a,b)=>a.y-b.y||b.lv-a.lv); }
 function histSummary(r){ const tl=r.tl||[], hon=tl.filter(x=>x.k==='honor').sort((a,b)=>b.t-a.t), neg=tl.filter(x=>x.k==='neg'), turn=tl.filter(x=>x.k==='turn'), y1=r.y0?r.y0+Math.max(0,r.yrs-1):'';
-  const L=[`รัฐบาล${r.nm} บริหารประเทศ ${r.yrs} ปี${r.y0?` (พ.ศ. ${r.y0}–${y1})`:''}${r.full?' ครบทั้ง 4 สมัย':` ก่อนต้องพ้นตำแหน่งเพราะ${OVERTXT[r.over]||'วิกฤตการเมือง'}`}`];
+  const L=[`รัฐบาล${r.nm} บริหารประเทศ ${r.yrs} ปี${r.y0?` (พ.ศ. ${r.y0}–${y1})`:''}${r.full?` ครบทั้ง ${r.opp?'3 สมัยรัฐบาล':'4 สมัย'}`:` ก่อนต้องพ้นตำแหน่งเพราะ${OVERTXT[r.over]||'วิกฤตการเมือง'}`}`];
   if(r.coal) L.push(r.coal);
   if(hon[0]) L.push(`เหตุการณ์ที่ถูกจดจำที่สุดคือ "${hon[0].n}" ในปี พ.ศ. ${hon[0].by}${hon[1]?` ตามด้วย "${hon[1].n}"`:''}`); else L.push('รัฐบาลนี้ไม่มีผลงานใดถูกยกเป็นหมุดหมายของชาติ');
   if(turn[0]) L.push(`จุดเปลี่ยนสำคัญคือ "${turn[0].n}"`);
@@ -5153,22 +5059,12 @@ function oppStart(){ const gs=(G.seats&&G.seats.gov)||150; const ids=PROMISES.ma
   G.opp={y:G.year,base:Math.round(gs/5*.8),press:45,fund:15,govPop:62,sc:0,snap:0,used:[],loc:[],
     aud:ids.map(id=>({id,info:0,acc:0,clean:Math.random()<.5,done:{},filed:0})),log:[]};
   oppDeal(); }
-function oppDeal(){ const O=G.opp, free=OPP_LOCAL.map((x,i)=>i).filter(i=>!O.used.includes(i)).sort(()=>Math.random()-.5); O.loc=free.slice(0,OPP_YN).map(i=>({i,ch:null})); O.used.push(...O.loc.map(x=>x.i)); }
-function oppCost(f,p){ return G.opp.fund>=f&&G.pc>=p; }
-function oppLocal(k,ci){ const O=G.opp, L=O.loc[k]; if(!L||L.ch!==null) return false; const D=OPP_LOCAL[L.i], reg=D[0];
-  if(ci===3){ L.ch=3; G.rp[reg]=(G.rp[reg]||0)-1; O.base=Math.max(5,O.base-.2); return true; }
-  const F=OPP_OFX[ci]; if(!oppCost(F[0],F[1])) return false; O.fund-=F[0]; G.pc-=F[1]; G.rp[reg]=(G.rp[reg]||0)+F[2]; O.base=Math.min(70,O.base+F[3]); O.press=Math.min(100,O.press+F[4]); O.helped=(O.helped||0)+1; if(ci===2) O.govPop=Math.max(5,O.govPop-.3); L.ch=ci; return true; }
 function oppAudGain(m){ return m.id==='n'?Math.round(12+G.opp.press*.25):m.info; }
-function oppAudit(k,mid){ const O=G.opp, A=O.aud[k], m=OPP_AUD.find(x=>x.id===mid); if(!A||!m||A.filed||(A.done[G.year]||[]).includes(mid)||!oppCost(m.fund,m.pc)) return null;
-  O.fund-=m.fund; G.pc-=m.pc; const g=Math.min(100-A.info,oppAudGain(m)); A.acc=A.info+g>0?(A.acc*A.info+m.acc*g)/(A.info+g):0; A.info+=g; (A.done[G.year]=A.done[G.year]||[]).push(mid);
-  if(m.id==='n') O.press=Math.min(100,O.press+2);
-  let caught=false; if(m.risk&&Math.random()<m.risk){ caught=true; O.sc+=6; O.press=Math.max(0,O.press-5); }
-  return {g,caught}; }
 /* ผลตรวจที่ฝ่ายค้านเห็น: ถูกต้องตามความจริงด้วยโอกาสเท่ากับความแม่นยำ (สุ่มครั้งเดียวต่อเรื่อง) */
 function oppFinding(A){ if(A.seen===undefined) A.seen=(Math.random()<A.acc)?A.clean:!A.clean; return A.seen; }
 function oppFile(k,mode){ const O=G.opp, A=O.aud[k]; if(!A||A.filed||!(typeof oppFileReady==='function'?oppFileReady(A):A.info>=60)) return null; const r={fall:false,caught:false,txt:''};
   if(mode==='direct'){ if(!oppSpend(0,10)) return null; A.filed=1;
-    if(!A.clean){ if(Math.random()<(typeof oppFallP==='function'?oppFallP(A):.2)){ r.fall=true; O.snap=1; O.base=Math.min(70,O.base+6); r.txt='รัฐบาลแพ้มติไม่ไว้วางใจ ต้องยุบสภาและเลือกตั้งใหม่ปลายปีนี้'; }
+    if(!A.clean){ if(Math.random()<(typeof oppFallP==='function'?oppFallP(A):.2)){ r.fall=true; O.snap=1; O.base=Math.min(70,O.base+6); r.txt='สภาลงมติไม่ไว้วางใจเกินกึ่งหนึ่ง นายกฯ และรัฐมนตรีพ้นจากตำแหน่งทั้งคณะ'; }
       else { O.govPop=Math.max(5,O.govPop-15); O.base=Math.min(70,O.base+5); O.press=Math.min(100,O.press+3); r.txt='รัฐบาลรอดมติ แต่หลักฐานชัด คะแนนนิยมรัฐบาลดิ่งหนัก'; } }
     else { O.govPop=Math.min(95,O.govPop+4); O.base=Math.max(5,O.base-4); O.press=Math.max(0,O.press-6); r.txt='หลักฐานไม่หนักแน่นพอ รัฐบาลชี้แจงได้ ฝ่ายค้านเสียเครดิต'; }
     return r; }
@@ -5176,7 +5072,7 @@ function oppFile(k,mode){ const O=G.opp, A=O.aud[k]; if(!A||A.filed||!(typeof op
   O.govPop=Math.max(5,O.govPop+S.gp); O.base=Math.min(70,O.base+S.base); if(S.press) O.press=Math.min(100,O.press+S.press);
   if(S.fall&&Math.random()<(typeof rcSpinFall==='function'?rcSpinFall(S):S.fall)){ r.fall=true; O.snap=1; }
   if(S.caught&&Math.random()<S.caught){ r.caught=true; O.sc+=S.sc; O.press=Math.max(0,O.press-5); }
-  r.txt=S.id==='drop'?'ฝ่ายค้านยอมรับผลตรวจ นักข่าวมองว่าน่าเชื่อถือขึ้น':`${r.fall?'รัฐบาลแพ้มติ ต้องเลือกตั้งใหม่ปลายปีนี้ · ':''}${r.caught?'ถูกจับได้ สื่อตีข่าวว่าฝ่ายค้านเล่นสกปรก':'ยังไม่มีใครจับได้'}`;
+  r.txt=S.id==='drop'?'ฝ่ายค้านยอมรับผลตรวจ นักข่าวมองว่าน่าเชื่อถือขึ้น':`${r.fall?'สภาลงมติไม่ไว้วางใจเกินกึ่งหนึ่ง รัฐบาลพ้นจากตำแหน่ง · ':''}${r.caught?'ถูกจับได้ สื่อตีข่าวว่าฝ่ายค้านเล่นสกปรก':'ยังไม่มีใครจับได้'}`;
   return r; }
 function oppScPen(){ const O=G.opp; return Math.round(O.sc*(O.press>=60?.3:1)); }
 function oppSeatBase(O,rp){ const W=OPP_SW; return W.k+(O.base-20)*W.base+(50-O.govPop)*W.gov+(O.press-50)*W.press-oppScPen()+(O.snap?W.snap:0)+rp*W.rp; }
@@ -5255,10 +5151,7 @@ function oppCostTxt(f,p){ const P=oppPay(f,p); if(!P) return `ไม่พอ ·
 function oppPoolInit(){ const O=G.opp; if(O.pool) return; O.pool={}; REGIONS.forEach(R=>{ const ids=OPP_LOCAL.map((x,i)=>x[0]===R.id?i:-1).filter(i=>i>=0).sort(()=>Math.random()-.5).slice(0,10); O.pool[R.id]=ids.map(i=>({i,ch:null,y:null})); }); O.yHelp=0; O.loc=[]; }
 /* b242: จำนวนลงพื้นที่ของปีนี้ · เซฟเก่าที่เปิดแฟ้ม 10 เรื่องค้างไว้ เล่นปีนั้นจนครบ 10 แล้วปีถัดไปเป็น OPP_YN */
 function oppYN(){ const q=G&&G.opp&&G.opp.queue; return q&&q.length>OPP_YN?q.length:OPP_YN; }
-function oppLeft(){ const O=G.opp; const avail=Object.values(O.pool||{}).reduce((a,L)=>a+L.filter(x=>x.ch===null).length,0); return Math.max(0,Math.min(oppYN()-(O.yHelp||0),avail)); }
 /* ---------- หน้าจอฝ่ายค้าน ---------- */
-function oppHud(){ const O=G.opp, m=(i,n,v)=>`<div class="ohm"><span aria-hidden="true">${i}</span><b>${v}</b><small>${n}</small></div>`;
-  return `<div class="opphud" role="status" aria-label="สถานะฝ่ายค้าน"><div class="ohtop"><b>🗣️ ผู้นำฝ่ายค้าน · พรรค${esc(G.partyName||'ฟ้าใหม่')}</b><small>พ.ศ. ${realY()} · ปีที่ ${G.year}/4</small></div><div class="ohrow">${m('🎖️','ทุนพรรค',Math.round(G.pc))}${m('💰','เงินพรรค',Math.round(O.fund))}${m('📊','ฐานเสียง',Math.round(O.base)+'%')}${m('📰','นักข่าว',Math.round(O.press))}${m('🏛️','นิยมรัฐบาลคู่แข่ง',Math.round(O.govPop))}</div></div>`; }
 /* b252: หัวกระดาษเดียวกับแฟ้มวาระรัฐบาล (.memo-head) · extra อยู่ก่อนตัวเลือก after คือข้อมูลอ่านเพิ่ม อยู่ท้าย */
 function oppMemo(H){ return `<div class="memo-head"><div><small>${esc(H.k)}</small>${H.of?`<div class="dots">${Array.from({length:H.of},(_,i)=>`<i class="${i+1<H.n?'done':i+1===H.n?'now':''}"></i>`).join('')}<span>ขั้น ${Math.min(H.n,H.of)}/${H.of} · ${esc(H.t)}</span></div>`:''}</div><div class="stamp">${esc(H.s)}</div></div>`; }
 function oppPage(o){ const sel={v:null}; $app.innerHTML=oppHud()+`<div class="sheet fade oppsheet pg-event">${o.memo?oppMemo(o.memo):`<small class="oppkick">${o.kick}</small>`}<h2 class="ev-title">${esc(o.title)}</h2>${o.desc?`<p class="ev-desc">${esc(o.desc)}</p>`:''}${o.extra||''}
@@ -5299,14 +5192,8 @@ function oppEvidence(A,dirty,src,reg,cat){ const P=PROMISES.find(p=>p.id===A.id)
 const OPP_CATKW={flood:/น้ำท่วม|ระบายน้ำ|ฟื้นฟูลุ่มน้ำ/,water:/น้ำประปา|น้ำดื่ม|น้ำเสีย|จัดการน้ำ/,road:/ถนน|รถ|ทางคู่|มอเตอร์เวย์|ตั๋ว|เดินทาง/,health:/รักษา|สุขภาพ|บัตรทอง|30 บาท|การแพทย์|ผ้าอนามัย/,school:/เรียน|การศึกษา|โรงเรียน|มหาวิทยาลัย|นักเรียน|ศูนย์เด็ก|อาหารกลางวัน/,farm:/เกษตร|ข้าว|พืช|ยาง|ข้าวโพด|ราคาพืชผล/,elder:/ผู้สูงอายุ|บำนาญ|คนพิการ|ลาคลอด/,env:/อากาศ|ป่า|คาร์บอน|พลาสติก|PRTR|น้ำเสีย|ชายฝั่ง|ฝุ่น|เผา/,drug:/ยาเสพติด|ตำรวจ|ปลอดภัย/,job:/ค่าแรง|อาชีพ|SME|แรงงาน|หนี้|ประกันสังคม|ไรเดอร์/};
 function oppCatRel(cat,P){ const kw=OPP_CATKW[cat]; return !!(P&&kw&&kw.test(P.n||'')); }
 /* b221: เบาะแส = การ์ดหลักฐาน (สิ่งที่พบ · เกี่ยวกับนโยบายอะไร · ทำไมสำคัญ · ตรวจต่ออย่างไร) แยกจากเนื้อข่าว · ข้อมูลจากเบาะแสจริงเท่านั้น */
-function oppClueHtml(c,P){ if(!c) return ''; const pn=esc((P&&P.n)||'');
-  if(typeof c==='string') return `<article class="evcard"><b class="evt">${esc(c)}</b><p class="evrow"><span>นโยบาย</span>${pn}</p></article>`;
-  if(c.none) return `<article class="evcard evnone"><b class="evt">ไม่มีเบาะแสใหม่</b><p class="evnote">ข้อมูลรอบนี้ซ้ำกับที่พรรคมีอยู่แล้ว จึงไม่มีการ์ดใหม่ แต่ช่วยยืนยันเบาะแสเดิม</p></article>`;
-  const A=G&&G.opp&&P?(G.opp.aud||[]).find(x=>x.id===P.id):null, av=c.x&&A?oppMethAvail(A,c.x):'';
-  return `<article class="evcard ${c.d?'evbad':'evok'}"><span class="evtag ${c.d?'bad':'ok'}">${c.d?'เบาะแสชี้ว่ามีปัญหา':'เบาะแสชี้ว่าเป็นไปตามแผน'} · ยังไม่ยืนยัน</span><b class="evt">${esc(c.t)}</b><p class="evrow"><span>นโยบาย</span>${pn}${c.src?` · ${esc(c.src)}`:''}</p>${c.link?`<p class="evrow"><span>ที่มา</span>${esc(c.link)}</p>`:''}<p class="evrow"><span>ทำไมสำคัญ</span>${esc(c.w)}</p>${c.xn?`<p class="evrow"><span>แนะนำตรวจต่อ</span>${esc(c.xn)}${av?` <small class="evav">(${esc(av)})</small>`:''}</p>`:''}</article>`; }
 /* b224: วิธีตรวจที่แนะนำใช้ได้ตอนนี้หรือไม่ และใช้ทุนเท่าไร (จากสถานะจริง) */
 function oppMethAvail(A,mid){ const m=A&&typeof oppAudList==='function'?oppAudList(A).find(x=>x.id===mid):OPP_AUD.find(x=>x.id===mid); if(!A||!m||!G.opp) return ''; if(A.filed) return 'ยื่นอภิปรายเรื่องนี้แล้ว'; if(A.info>=100) return 'ข้อมูลเต็มแล้ว'; if(((A.done||{})[G.year]||[]).includes(mid)) return 'ปีนี้ใช้แล้ว ใช้ได้อีกปีหน้า'; return (G.opp.phase==='review'?'ปีนี้ยังใช้ได้':'ใช้ได้ในห้องยุทธศาสตร์หลังจบปี')+' · '+oppCostTxt(m.fund,m.pc); }
-function oppEvSec(A,P,g,c){ if(!A) return ''; return `<section class="evsec" aria-label="เบาะแสที่ได้รับ"><div class="evhead"><b>🗂️ เบาะแสที่ได้รับ</b><span class="d good">🔎 ข้อมูล ${esc(P.n)} ${A.info-g}% → ${A.info}%</span></div>${oppClueHtml(c,P)}</section>`; }
 function oppFieldAudit(reg,ci,cat){ const z=oppFieldTarget(reg,cat); if(!z) return null; const A=z.A, g=Math.min(100-A.info,OPP_FGAIN[ci]), acc=.7;
   A.acc=A.info+g>0?(A.acc*A.info+acc*g)/(A.info+g):0; A.info+=g;
   const dirty=Math.random()<acc?!A.clean:A.clean, E=oppEvidence(A,dirty,'f',reg,cat); if(!E.none) E.src=oppInScope(A.id,reg)?'ชาวบ้าน'+RG[reg].n+'เล่า':`คน${RG[reg].n}ที่ไปทำงานใน${RG[oppStoryReg(A.id,reg)].n}เล่า`;
@@ -5332,14 +5219,6 @@ function oppVisitOpts(D,R){ const O=G.opp, z=oppFieldTarget(D[0]), P=z&&(PROMISE
 function oppDelta(lbl,a,b,suf){ const d=Math.round((b-a)*10)/10; if(!d) return ''; return `<span class="d ${d>0?'good':'bad'}">${lbl} ${Math.round(a*10)/10}${suf||''} → ${Math.round(b*10)/10}${suf||''}</span>`; }
 
 /* ---------- ห้องยุทธศาสตร์ฝ่ายค้าน (หลังจบปี คล้ายหน้าปีงบประมาณ) ---------- */
-function oppSumTab(){ const O=G.opp, L=(O.loc||[]).filter(x=>x.y===G.year||x.y===undefined);
-  const help=L.map(x=>{ const D=OPP_LOCAL[x.i]; return `<li class="${x.ch===3?'ovw':'ovk'}"><b>${esc(D[2])}</b><span>${RG[D[0]].icon} ${esc(RG[D[0]].n)} · ${x.ch===3?'ยังไม่ได้ลงพื้นที่':esc(oppOptT(x.i,x.ch))}${x.x?' · ลงพื้นที่เพิ่ม':''}</span></li>`; }).join('');
-  const reg=REGIONS.map(R=>oppDelta(R.icon+' '+R.n,rpL((O.rp0||{})[R.id]),rpL(G.rp[R.id]))).join('');
-  return `<h3 class="opph3">📍 ลงพื้นที่ปีนี้ ${L.filter(x=>x.ch!==3).length}/${L.length} เรื่อง</h3><ul class="ovmem">${help||'<li><span>ปีนี้ยังไม่ได้ลงพื้นที่</span></li>'}</ul>
-   <h3 class="opph3">🗺️ ฐานเสียงรายภาคที่เปลี่ยนไปปีนี้</h3>${reg?`<div class="deltas">${reg}</div>`:'<p class="sechint">ฐานเสียงรายภาคเท่าเดิม</p>'}
-   <h3 class="opph3">📈 สถานะพรรค</h3><div class="deltas"><span class="d">📊 ฐานเสียงพรรค ${Math.round(O.base)}%</span><span class="d">🏛️ นิยมรัฐบาลคู่แข่ง ${Math.round(O.govPop)}</span><span class="d">📰 ความสัมพันธ์สื่อ ${Math.round(O.press)}</span>${O.sc?`<span class="d bad">⚠️ เรื่องอื้อฉาว ${O.sc}</span>`:''}</div>
-   <p class="sechint">ฐานเสียงรายภาคและความสัมพันธ์กับสื่อติดตัวพรรคไปทุกการเลือกตั้งต่อจากนี้ ไม่ได้หายไปเมื่อพ้นสมัยฝ่ายค้าน</p>`; }
-function oppAudTab(){ const O=G.opp; return `<p class="sechint">ตรวจสอบนโยบายหาเสียงของรัฐบาลได้ในห้องนี้เท่านั้น แต่ละวิธีใช้ได้ปีละครั้งต่อเรื่อง ข้อมูลถึง 60% จึงยื่นอภิปรายไม่ไว้วางใจได้ การลงพื้นที่ปีหน้าจะช่วยเก็บข้อมูลเพิ่ม</p>${O.aud.map(oppAudCard).join('')}`; }
 function oppMedTab(){ const O=G.opp, dn=((O.mDone||{})[G.year])||[], seats=oppMediaSeats(), hasInfo=O.aud.some(x=>x.info>=30);
   return `<p class="sechint">ความสัมพันธ์เฉลี่ยกับสื่อ ${Math.round(oppMediaAvg())} ${seats?`· ถ้าเลือกตั้งวันนี้ สื่อช่วยให้ ${seats>0?'ได้เพิ่ม':'เสีย'} ${Math.abs(seats)} ที่นั่ง`:'· ยังไม่มีผลต่อที่นั่ง ต้องได้ 52 ขึ้นไปจึงเริ่มช่วย'} และมีผลทุกการเลือกตั้งต่อจากนี้ กระชับได้ปีละครั้งต่อสำนัก</p>
    <div class="tabdiv">📰 ความสัมพันธ์กับสื่อ</div><p class="sechint oppmsay">สำนักละครั้งต่อปี ตัวเลขบวกคือความสัมพันธ์ที่ได้ · สำนักที่ความสัมพันธ์ต่ำสุดอยู่บนสุด</p>${OPP_MEDIA.slice().sort((x,y)=>dn.includes(x.id)-dn.includes(y.id)||G.mrel[x.id]-G.mrel[y.id]).map(M=>{ const v=Math.round(G.mrel[M.id]), used=dn.includes(M.id); return `<div class="mcard oppm2"><div class="omh"><b>${M.i} ${esc(M.n)}</b><span>${v}/100</span></div><div class="oppbar" role="meter" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100" aria-label="ความสัมพันธ์กับ${esc(M.n)}"><i class="w${oppW(v)}"></i></div><small>${esc(M.fx)}</small>
@@ -5356,9 +5235,6 @@ function oppStatInfo(k){ const S=OPP_ST[k]; if(!S||!G.opp) return; const O=G.opp
   document.body.appendChild(o); o.addEventListener('click',e=>{ if(e.target===o||e.target.dataset.close) o.remove(); }); }
 
 /* ---------- วาระลงพื้นที่ (เขียนใหม่: ผลดีสั้นแบบวาระรัฐบาล · รองรับลงพื้นที่เพิ่ม) ---------- */
-function oppVisitOpts2(i,R){ const D=OPP_LOCAL[i], z=oppFieldTarget(D[0]);
-  return [0,1,2].map(ci=>{ const F=OPP_OFX[ci], g=z?Math.min(100-z.A.info,OPP_FGAIN[ci]):0; return {t:oppOptT(i,ci),cost:oppCostTxt(F[0],F[1]),pros:[`${R.icon} ${R.n} +${F[2]}`,`📊 ฐานพรรค +${F[3]}%`,...(F[4]?[`📰 สื่อ +${F[4]}`]:[]),...(ci===2?['🏛️ รบ.คู่แข่ง −0.3']:[])],cons:[],no:!oppCost(F[0],F[1]),aud:g?z:null}; })
-   .concat([{t:'ยังไม่ลงพื้นที่เรื่องนี้ในปีนี้',cost:'🎖️ 0',pros:[],cons:[`${R.icon} ${R.n} −1`,'📊 ฐานพรรค −0.2%'],no:false}]); }
 
 /* ---------- ห้องยุทธศาสตร์: แท็บโฟกัสปีนี้ + วางแผนภาค ---------- */
 function oppAudStep(A){ if(A.filed) return ['ok','ยื่นอภิปรายเรื่องนี้แล้ว']; if(A.info>=60) return ['must','ข้อมูลพอแล้ว ยื่นอภิปรายไม่ไว้วางใจได้เลย']; const L=oppAudList(A), left=L.filter(m=>!(A.done[G.year]||[]).includes(m.id)).length; return ['should',`ต้องการข้อมูลอีก ${60-Math.round(A.info)}% · ปีนี้ยังใช้ได้อีก ${left} วิธี`]; }
@@ -5366,11 +5242,6 @@ function oppFocusTab(){ const O=G.opp, ready=O.aud.filter(A=>!A.filed&&A.info>=6
   const head=ready?`มี ${ready} เรื่องที่ข้อมูลพอยื่นอภิปรายแล้ว`:best?`เป้าหมายปีนี้: เก็บข้อมูลเรื่องที่คืบหน้าที่สุดให้ถึง 60%`:'ยื่นอภิปรายครบทั้ง 3 เรื่องแล้ว ใช้ทุนกับสื่อและฐานเสียงแทน';
   return `<p class="sechint">${head}</p>${O.aud.map((A,k)=>{ const P=PROMISES.find(p=>p.id===A.id)||{n:A.id,icon:'📜'}, st=oppAudStep(A), regs=Object.entries(P.camp||{}).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([r])=>RG[r]?RG[r].n:'').filter(Boolean);
     return `<div class="mcard oppfoc of-${st[0]}"><b>${P.icon||'📜'} ${esc(P.n)}</b><small>รัฐบาลคู่แข่งสัญญาไว้ตอนหาเสียง${regs.length?` · หาเสียงหนักใน${regs.join(' และ ')}`:''}</small><div class="oppbar" role="meter" aria-valuenow="${Math.round(A.info)}" aria-valuemin="0" aria-valuemax="100" aria-label="ข้อมูล ${esc(P.n)}"><i class="w${oppW(A.info)}"></i></div><small>ข้อมูล ${Math.round(A.info)}% · ${st[1]}</small>${A.filed?'':A.info>=60?`<button class="btn red u-w100 u-mt8" data-oppf="${k}">⚖️ ยื่นอภิปรายไม่ไว้วางใจเรื่องนี้</button>`:`<button class="btn mbtn u-w100 u-mt8" data-oppm="${k}">🔎 ตรวจสอบเรื่องนี้</button>`}</div>`; }).join('')}`; }
-function oppPlanSec(){ const O=G.opp, xl=oppXLeft(), cnt=R=>(O.pool[R.id]||[]).filter(x=>x.ch===null).length, sn=R=>esc(R.n.replace(/^ภาค/,'').replace(/–ปริมณฑล$/,'')), rv=R=>Math.round((G.rp[R.id]||0)*10)/10;
-  const xs=O.xsel&&REGIONS.find(R=>R.id===O.xsel&&cnt(R));
-  return `<div class="opptgt"><h3 class="opph3">🗺️ ภาคเป้าหมายปีหน้า</h3><p class="sechint">อยากได้ฐานเสียงภาคไหน เลือกเป็นภาคเป้าหมาย ปีหน้าจะได้วาระลงพื้นที่จากภาคนั้นอย่างน้อย ${OPP_TGTN} ใน ${OPP_YN} เรื่อง · ตัวเลขคือฐานเสียงภาคตอนนี้</p>
-   <div class="ochips" role="group" aria-label="ภาคเป้าหมายปีหน้า">${REGIONS.map(R=>`<button class="ochip${O.tgt===R.id?' on':''}" data-otgt="${R.id}" aria-pressed="${O.tgt===R.id}">${R.icon} ${sn(R)} <small>${rv(R)>0?'+':''}${rv(R)}</small></button>`).join('')}</div></div>
-`; }
 function oppRecapData(){ const O=G.opp, S=O.s0||{}, rf=O.refund&&O.refund.y===G.year?O.refund:{n:0,pc:0}, L=(O.loc||[]).filter(x=>!x.x);
   const reg=REGIONS.map(R=>({R,a:(O.rp0||{})[R.id]||0,b:G.rp[R.id]||0,n:L.filter(x=>OPP_LOCAL[x.i][0]===R.id&&x.ch!==3).length})).filter(r=>r.n||Math.abs(r.b-r.a)>=.05);
   const info=O.aud.map((A,k)=>({P:PROMISES.find(p=>p.id===A.id)||{n:A.id,icon:'📜'},a:(S.info||[])[k]||0,b:A.info})).filter(x=>x.b!==x.a);
@@ -5507,9 +5378,6 @@ function saMulti(it){ return !!it&&(it.multi||/🚐|data-visit/.test(String(it.k
 function saAutoTick(){ try{ if(!_saPend) return; const S=saState(); const k=_saPend.key; if(S.st[k]!=='todo'){ _saPend=null; return; } if(saSig()!==_saPend.sig){ S.st[k]='done'; S.curDone=k; S.cur=k; _saPend=null; } }catch(e){} }
 /* จุดแดงบนหัวข้อในแท็บ = เรื่องที่ตัวเลขบนแท็บนับไว้ */
 function saFindQuiet(it){ let el=null; try{ if(it.el) el=document.querySelector('#app .tabbody '+it.el); }catch(e){} if(!el&&it.sec){ const sm=[...document.querySelectorAll('#app .tabbody details.sec > summary')].find(x=>x.textContent.trim().startsWith(it.sec)); if(sm) el=sm; } return el; }
-function secDots(){ try{ if(typeof document==='undefined'||!document.getElementById('ytabs')) return; document.querySelectorAll('#app .secdot').forEach(x=>x.remove()); const S=saState(); const L=saItems().filter(x=>S.st[x.key]==='todo'&&(x.tab===yearTab||(x.tab==='intl'&&yearTab==='gov')));
-  const cnt=new Map(); L.forEach(it=>{ const el=saFindQuiet(it); const d=el&&el.closest('details.sec'); const sm=d&&d.querySelector(':scope > summary'); if(sm) cnt.set(sm,(cnt.get(sm)||0)+1); });
-  cnt.forEach((n,sm)=>{ sm.insertAdjacentHTML('beforeend',`<i class="secdot" aria-label="เรื่องที่ต้องสะสาง ${n} เรื่อง">${n}</i>`); });  }catch(e){} }
 /* เกียรติยศ: แถบหมวดอยู่เหนือหัวข้อใหญ่อันแรกเหมือนทุกแท็บ จึงค้างเรียงลำดับเดียวกัน และพาไปได้ทุกหัวข้อใหญ่ */
 function honTop(){ if(yearTab!=='hon') return; const tb=document.querySelector('#app .tabbody'), nav=tb&&tb.querySelector(':scope > .catnav.tabnav'), W=tb&&tb.querySelector('.honlist'); if(!nav||!W) return; const T=[...tb.querySelectorAll(':scope > .tabdiv')]; if(!T.length) return; nav.querySelectorAll('.hjt').forEach(x=>x.remove());
   const row=nav.querySelector('.hsrow')||nav, at=row.querySelector('button'); T.filter(t=>t.nextElementSibling!==W&&!/ความสำเร็จ/.test(t.textContent)).forEach((t,i)=>{ t.id=t.id||'hjt_'+i; const b=document.createElement('button'); b.type='button'; b.className='hjt'; b.dataset.hj=t.id; b.textContent=t.textContent.trim().replace(/ของรัฐบาลนี้.*$/,''); row.insertBefore(b,at); }); T[0].before(nav); catSticky(); }
@@ -5541,7 +5409,7 @@ function endPolish(){ const sh=$app&&$app.querySelector('.sheet.endsheet'); if(!
   const r5=[...sh.querySelectorAll('.endch')].find(h=>/จดหมายเหตุ/.test(h.textContent)); if(r5){ let n=r5.nextElementSibling; if(!n||n.matches('.endch,.row')) r5.remove(); else { const p=r5.querySelector('.sechint'); if(p) p.textContent='รายละเอียดเชิงลึก'; } }
   /* บทที่ 2: ข้อมูลรายสมัย */
   const ch2=[...sh.querySelectorAll('.endch')].find(h=>/เส้นทางรัฐบาล/.test(h.textContent));
-  if(ch2&&!sh.querySelector('.termgrid')){ const yrs=Math.min(G.year,TOTAL_YEARS), y0=G.oppDone?5:1; const T=[]; for(let t=Math.ceil(y0/4);t<=Math.ceil(yrs/4);t++){ const a=Math.max(y0,(t-1)*4+1), b=Math.min(yrs,t*4); if(a>b) continue; const L=(G.log||[]).filter(l=>l.year>=a&&l.year<=b&&l.k!=='campaign'); const K={}; L.forEach(l=>{ if(TAGS[l.k]) K[l.k]=(K[l.k]||0)+1; }); const top=Object.keys(K).sort((x,y)=>K[y]-K[x])[0]; const sc=(G.scenes||[]).filter(x=>x.year>=a&&x.year<=b).map(x=>SCMAP[x.id]).filter(Boolean); const br=L.filter(l=>l.ok===false&&/สัญญา/.test(l.ev||'')).length;
+  if(ch2&&!sh.querySelector('.termgrid')){ const yrs=lastLivedY(), y0=G.oppDone?5:1; const T=[]; for(let t=Math.ceil(y0/4);t<=Math.ceil(yrs/4);t++){ const a=Math.max(y0,(t-1)*4+1), b=Math.min(yrs,t*4); if(a>b) continue; const L=(G.log||[]).filter(l=>l.year>=a&&l.year<=b&&l.k!=='campaign'); const K={}; L.forEach(l=>{ if(TAGS[l.k]) K[l.k]=(K[l.k]||0)+1; }); const top=Object.keys(K).sort((x,y)=>K[y]-K[x])[0]; const sc=(G.scenes||[]).filter(x=>x.year>=a&&x.year<=b).map(x=>SCMAP[x.id]).filter(Boolean); const br=L.filter(l=>l.ok===false&&/สัญญา/.test(l.ev||'')).length;
      T.push(`<div class="termbox"><small>สมัยที่ ${t} · พ.ศ. ${realY(a)}–${realY(b)}</small><b>${L.length} วาระที่ตัดสินใจ</b><span>${top?`แนวทางหลัก ${TAGS[top]}`:'ยังไม่มีแนวทางเด่น'}</span>${sc.length?`<span>🏅 ${sc.slice(0,2).map(x=>x.i+' '+esc(x.n)).join(' · ')}</span>`:''}${br?`<span class="bad">📜 ผิดสัญญา ${br} ข้อ</span>`:''}</div>`); }
     if(T.length) ch2.insertAdjacentHTML('afterend',`<div class="termgrid">${T.join('')}</div>`); }
   /* บทที่ 3: ก่อน → หลัง เป็นกล่อง */

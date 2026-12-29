@@ -21,12 +21,12 @@ function loadGo(o){ const k=o.kind, E=G.turnEvents||[];
   return renderYear(null); }
 /* b251: บันทึกทุกวาระ (ก่อนตัดสิน และทันทีหลังเห็นผล) · ขึ้นบัญชีคลาวด์ปีละครั้งเหมือนเดิม */
 
-renderEnd=(function(prev){ return function(){ try{ localStorage.removeItem(SAVEK); }catch(e){} return prev(); }; })(renderEnd);
+flowBefore('renderEnd','step4',function(){ try{ localStorage.removeItem(SAVEK); }catch(e){} });
 if(typeof document!=='undefined') document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-save]'); if(b){ e.stopPropagation(); saveGame(evIndex&&G.turnEvents&&document.querySelector('.ch')?'event':'year',true); } },true);
-renderStart=(function(prev){ return function(){ const r=prev(); if(typeof document==='undefined') return r; const sb=document.getElementById('startBtn'); if(!sb) return r;
+flowWrap('renderStart','saveInfo2',prev=>function(){ const r=prev(); if(typeof document==='undefined') return r; const sb=document.getElementById('startBtn'); if(!sb) return r;
   const S=saveInfo(); if(S) sb.insertAdjacentHTML('afterend',`<p class="sechint savewarn">💾 มีบันทึกค้างอยู่: ${esc(S.name)} ปีที่ ${S.year}${S.at?' '+S.at:''} · ถ้าเริ่มใหม่ บันทึกนี้จะถูกทับ</p>`);
   const f=sb.onclick; if(f) sb.onclick=function(e){ const g0=G; const res=f.call(this,e); if(G&&G!==g0&&G.name){ try{ localStorage.removeItem(SAVEK); }catch(_){} try{ saveGame('year'); }catch(_){} } return res; };
-  return r; }; })(renderStart); /* b186: เด้งเฉพาะเมื่อข้อมูลที่บันทึกเปลี่ยนจริง */
+  return r; }); /* b186: เด้งเฉพาะเมื่อข้อมูลที่บันทึกเปลี่ยนจริง */
 function ckToast(where){ try{ const sig=JSON.stringify(G); if(sig===_lastSaveSig) return; _lastSaveSig=sig; }catch(e){} toast(`💾 บันทึกอัตโนมัติ… ปีที่ ${G.year}${where?' · '+where:''}`,{cls:'auto save',ms:2200}); }
 flowAfter('renderYear','saveGame',function(r,d){ if(typeof document!=='undefined'&&G&&!G.over&&!G.preElection&&G.ckY!==G.year){ G.ckY=G.year; if(saveGame('year')){ ckToast(''); cloudPush(); } } });
 /* ---- 245) เซฟบนคลาวด์ผูกบัญชี Claude: เล่นต่อข้ามเบราว์เซอร์/อุปกรณ์ ---- */
@@ -39,14 +39,14 @@ async function cloudPush(){ try{ const C=await cloudDb(); if(!C) return; const r
 async function cloudPull(){ const C=await cloudDb(); if(!C) return null; const m=await C.col.doc('save').get(); const meta=m&&(m.data?m.data():m); if(!meta||!meta.n) return null; let raw='';
   for(let i=0;i<meta.n;i++){ const d=await C.col.doc('save_'+i).get(); const v=d&&(d.data?d.data():d); raw+=(v&&v.s)||''; } if(raw.length!==meta.len) return null; return {meta,raw}; }
 async function cloudMeta(){ try{ const C=await cloudDb(); if(!C) return null; const m=await C.col.doc('save').get(); const meta=m&&(m.data?m.data():m); return meta&&meta.n?meta:null; }catch(e){ return null; } }
-renderStart=(function(prev){ return function(){ const r=prev(); if(typeof document==='undefined') return r; const sb=document.getElementById('startBtn'); if(!sb) return r;
+flowAfter('renderStart','cloudMeta',function(){ if(typeof document==='undefined') return; const sb=document.getElementById('startBtn'); if(!sb) return;
   sb.insertAdjacentHTML('beforebegin','<div id="cloudBox" class="cloudbox"><small>☁️ กำลังตรวจเซฟบนบัญชี Claude…</small></div>');
   const box=document.getElementById('cloudBox'); const tm=setTimeout(()=>{ if(box&&box.isConnected&&!box.dataset.ok) box.innerHTML='<small>💾 บันทึกอัตโนมัติทุกวาระ ไว้ในเบราว์เซอร์นี้</small>'; },10500);
   cloudMeta().then(meta=>{ clearTimeout(tm); if(!box.isConnected) return; box.dataset.ok=1; const L=saveInfo();
     if(!meta){ box.innerHTML=_cloud?'<small>☁️ เชื่อมบัญชีแล้ว · เซฟต้นปีจะซิงก์ขึ้นคลาวด์อัตโนมัติ</small>':'<small>💾 บันทึกอัตโนมัติทุกวาระ ไว้ในเบราว์เซอร์นี้</small>'; return; }
     const newer=!L||meta.t>(L.t||0)+1000; box.innerHTML=`<button class="u-w100 btn ghost" id="cloudBtn">☁️ ดำเนินการต่อจากคลาวด์: ${esc(meta.name)} · ปีที่ ${meta.year}<br><small>เซฟเมื่อ ${new Date(meta.t).toLocaleString('th-TH')}${newer?' · ใหม่กว่าเซฟในเครื่องนี้':''}</small></button>`;
     document.getElementById('cloudBtn').onclick=async()=>{ const b=document.getElementById('cloudBtn'); b.disabled=true; b.textContent='☁️ กำลังโหลด…'; try{ const R=await cloudPull(); if(!R) throw 0; localStorage.setItem(SAVEK,R.raw); loadGame(); }catch(e){ toast('โหลดเซฟจากคลาวด์ไม่สำเร็จ ลองใหม่อีกครั้ง'); b.disabled=false; b.textContent='☁️ ลองโหลดอีกครั้ง'; } }; }).catch(()=>{});
-  return r; }; })(renderStart);
+ });
 
 /* ---- b249 · ย้ายบันทึกด้วยรหัส: ใช้ข้ามเว็บ ข้ามเครื่อง และเข้าแอปบนหน้าจอโฮมที่มองไม่เห็นบันทึกของ Safari ---- */
 const MOVEHD='TNP1.';
@@ -73,9 +73,9 @@ function saveMoveModal(){ const o=document.createElement('div'), S=saveInfo(); o
 let _svPage='';
 function saveMark(kind){ if(typeof document==='undefined'||!G||!G.name||!G.s) return; _svPage=kind; saveGame(kind); }
 flowWrap('renderEvent','saveMark',prev=>function(...a){ const y=G&&G.year, r=prev(...a); if(G&&!G.over&&G.year===y&&!G.oppMode&&(G.turnEvents||[])[evIndex]&&!document.getElementById('nx')) saveMark('event'); return r; });
-renderResult=(function(prev){ return function(...a){ const r=prev(...a); saveMark('next'); return r; }; })(renderResult);
-renderCampaignResult=(function(prev){ return function(...a){ const r=prev(...a); saveMark('next'); return r; }; })(renderCampaignResult);
+flowAfter('renderResult','saveMark',function(r,...a){ saveMark('next'); });
+flowAfter('renderCampaignResult','saveMark',function(r,...a){ saveMark('next'); });
 flowAfter('renderYear','saveMark',function(r,...a){ if(typeof document!=='undefined'&&G&&!G.over&&!G.preElection&&!G.elecMode&&document.getElementById('ytabs')) saveMark('year'); });
-renderTermReport=(function(prev){ return function(...a){ const r=prev(...a); if(G&&!G.over&&typeof document!=='undefined'&&document.getElementById('nx')) saveMark('term'); return r; }; })(renderTermReport);
+flowAfter('renderTermReport','saveMark',function(r,...a){ if(G&&!G.over&&typeof document!=='undefined'&&document.getElementById('nx')) saveMark('term'); });
 /* สลับไปแอปอื่นตอนอยู่หน้าปี: เก็บสิ่งที่เพิ่งทำด้วย (หน้าอื่นมีจุดบันทึกของตัวเอง ไม่บันทึกกลางทาง) */
 if(typeof document!=='undefined') document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&_svPage==='year'&&G&&!G.over&&!G.elecMode&&document.getElementById('ytabs')&&!document.querySelector('.overlay')) saveGame('year'); });
