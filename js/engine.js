@@ -2042,7 +2042,7 @@ function legFailExplain(ch,sen,kind){ const e=Math.round(effSeats()), hc=houseCh
   const absent=4+Math.floor(Math.random()*10), cobra=Math.max(0,Math.round((e-250)+Math.random()*8)), yes=Math.max(150,Math.round(e-absent-cobra)), no=500-e+Math.round(cobra*.8), abst=Math.max(0,500-yes-no-absent);
   return {t:`${e>250?`แม้รัฐบาลมีเสียงที่เชื่อถือได้ ${e}/500 (เกินครึ่ง) แต่`:`รัฐบาลมีเสียงที่เชื่อถือได้แค่ ${e}/500 ไม่ถึงครึ่ง ต้องพึ่งเสียงฝ่ายอื่น และ`}ในวันลงมติจริง ส.ส. รัฐบาลขาดประชุม ${absent} คน และมีงูเห่าหรือ ส.ส. แตกแถวโหวตสวน ${cobra} คน ผลจึงออกมา เห็นด้วย ${yes} · ไม่เห็นด้วย ${no} · งดออกเสียง ${abst} · โอกาสผ่านก่อนลงมติคือ ${Math.round(hc*100)}% ไม่ใช่ 100% ยิ่งเสียงที่เชื่อถือได้มาก พรรคร่วมและมุ้งพอใจ โอกาสแพ้ยิ่งต่ำ`,L:passWhy(kind)}; }
 function billFailEvent(ev,ch,sen){ const pc=Math.max(3,Math.round(costOf(ch)*.6)), kind=(ev.cat||'').includes('รัฐธรรมนูญ')||ch.charter?'charter':undefined, p=Math.min(.95,passChance(kind)+.15);
-  return {id:'billfail_'+G.year+'_'+Math.random().toString(36).slice(2,5),raw:true,cat:'หลังร่างถูกตีตก',yr:'วาระต่อเนื่อง',title:`ร่าง "${cutQ(ch.t,60)}" ${sen?'ถูก ส.ว. ยับยั้ง':'ถูกสภาตีตก'} จะเดินต่ออย่างไร`,
+  return {id:'billfail_'+G.year+'_'+Math.random().toString(36).slice(2,5),raw:true,cat:'หลังร่างถูกตีตก',yr:'วาระต่อเนื่อง',title:`ร่าง "${fullQ(ch.t)}" ${sen?'ถูก ส.ว. ยับยั้ง':'ถูกสภาตีตก'} จะเดินต่ออย่างไร`,
    d:`ฝ่ายค้านจัดแถลงข่าวฉลอง สื่อตั้งคำถามถึงเสถียรภาพรัฐบาล ${sen?'ส.ว. ถูกวิจารณ์ว่าขวางเจตจำนงประชาชน':'งูเห่าในพรรคร่วมถูกจับตา'}`,c:[
    {t:`ปรับร่าง ล็อบบี้${sen?' ส.ว.':' ส.ส. และพรรคร่วม'} แล้วยื่นใหม่ทันที (โอกาสผ่าน ${Math.round(p*100)}%)`,k:ch.k,pc,p,fx:{...ch.fx},ff:{stab:-2,img:-1},grp:ch.grp,pty:ch.pty,reg:ch.reg,legis:false,h:'ร่างผ่านในการยื่นรอบสอง',r:'รัฐบาลกู้หน้ากลับมาได้',fh:'ร่างแพ้ซ้ำสอง',fr:'รัฐบาลเสียหน้าหนัก ฝ่ายค้านเรียกร้องให้ยุบสภา'},
    {t:`ออกมาโทษ${sen?' ส.ว.':'ฝ่ายค้านและงูเห่า'}ต่อสาธารณะ ปลุกกระแสกดดันผ่านสื่อ`,k:'populist',pc:1,fx:{pop:2,stab:-1},h:'นายกฯ ปลุกกระแสกดดัน',r:'ฐานเสียงฮึกเหิม แต่การเมืองร้อนขึ้น'},
@@ -2219,10 +2219,10 @@ function sickTreat(S,next){ const D=VDUR[3], R=HRIGHT.find(x=>x.id===sickSel.r),
   const medHtml=`<div class="al ${ok?'ok':'bad'}">📋 วาระแทรกระหว่างลาป่วย (นับเป็นวาระของปีนี้): <b>${esc(M.t)}</b><br>รมว.สาธารณสุข ${mn?esc(mn.name)+' ฝีมือ '+'★'.repeat(mn.sk)+'☆'.repeat(5-mn.sk):''} รับเรื่องแทนอัตโนมัติ (โอกาสสำเร็จ ${Math.round(pOK*100)}%) → ${ok?'✅ แก้ได้เรียบร้อย ❤️+1':'❌ แก้ไม่สำเร็จ '+fxT(M.fx)+' · หลังกลับไปทำงานจะมีวาระให้ตัดสินใจเรื่องปรับ รมว.สาธารณสุขทันที'}</div>`;
   // รายงานสรุปจากเลขาฯ
   const up=(G.turnEvents||[]).slice(evIndex).filter(e=>e&&e.c&&!e.system&&!e.campaign).slice(0,8);
-  const tip=e=>{ const sc=c=>{ let v=0; for(const k in c.fx||{}){ if(k==='END'||!STATS[k]) continue; v+=k==='cor'?-c.fx[k]:c.fx[k]; } return v-costOf(c)*.25-(c.p!==undefined?(1-c.p)*6:0); }; const b=e.c.slice().sort((a,b)=>sc(b)-sc(a))[0], risk=e.c.find(c=>c.p!==undefined&&c.p<.6); return `💡 ทางที่คุ้มสุดดูจะเป็น "${cutQ(b.t,48)}"${risk?` · ⚠️ "${cutQ(risk.t,30)}" เสี่ยงล้มเหลวสูง`:''}`; };
+  const tip=e=>{ const sc=c=>{ let v=0; for(const k in c.fx||{}){ if(k==='END'||!STATS[k]) continue; v+=k==='cor'?-c.fx[k]:c.fx[k]; } return v-costOf(c)*.25-(c.p!==undefined?(1-c.p)*6:0); }; const b=e.c.slice().sort((a,b)=>sc(b)-sc(a))[0], risk=e.c.find(c=>c.p!==undefined&&c.p<.6); return `💡 ทางที่คุ้มสุดดูจะเป็น "${fullQ(b.t)}"${risk?` · ⚠️ "${fullQ(risk.t)}" เสี่ยงล้มเหลวสูง`:''}`; };
   const brief=G.secDead?'<p class="sechint">เลขาฯ คนใหม่ไม่ได้เตรียมรายงานสรุปให้</p>':`<div class="brief"><b>${SEC().i} รายงานสรุปจาก${secTitle()} (ดูได้ครั้งเดียว จำไว้ให้ดี)</b>
    <div class="indstrip">${['eco','cash','pop','stab','cor'].map(k=>`<div><small>${STATS[k].i} ${STATS[k].n}</small><b>${G.s[k]}</b></div>`).join('')}</div>
-   ${up.length?`<div class="dlabel">📂 วาระที่รออยู่ปีนี้ ${up.length} เรื่อง</div><ol class="tlog">${up.map(e=>`<li><b>${esc(cutQ(e.title,70))}</b><br><small>${esc(tip(e))}</small></li>`).join('')}</ol>`:''}</div>`;
+   ${up.length?`<div class="dlabel">📂 วาระที่รออยู่ปีนี้ ${up.length} เรื่อง</div><ol class="tlog">${up.map(e=>`<li><b>${esc(fullQ(e.title))}</b><br><small>${esc(tip(e))}</small></li>`).join('')}</ol>`:''}</div>`;
   $app.innerHTML=hud(b4)+`<div class="sheet fade sicksheet"><div class="postcard big"><div class="stamp">🛌</div><small>ลาป่วย 3 วัน</small><h2>${esc(S.n)}</h2><p class="pres">${sc>=60?'หายดีพร้อมกลับไปทำงาน':'ยังไม่หายสนิท แต่ต้องกลับไปทำงานแล้ว'}</p></div>
    <div class="deltas">${deltaChips(b4,G.s)}</div><ul class="tlog">${out.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${medHtml}${brief}
    ${sickSel.push?`<div class="al ok">💡 จะผลักดันสิทธิ์ "${HRIGHT.find(x=>x.id===sickSel.push).n}" เป็นวาระแรกหลังกลับไปทำงาน</div>`:''}
@@ -2664,7 +2664,7 @@ function pxMaxDelay(){ return Math.ceil(G.year/4)*4-G.year; }
 function pxPref(e){ const C=pxC(); let best=-1; for(const k of C.like){ const i=e.c.findIndex(c=>c.k===k); if(i>=0){ best=i; break; } } return best>=0?best:0; }
 function pxApply(e){ if(!pxOn()||!e||!e.c||e.c.length<2||e.campaign||e.pxDone||/การเลือกตั้ง/.test(e.cat||'')) return e; const C=pxC(), p=pxPref(e);
   const keep=[p,...e.c.map((_,i)=>i).filter(i=>i!==p)].slice(0,C.max).sort((a,b)=>a-b); const pc=e.c[p];
-  e.c=keep.map(i=>({...e.c[i],pxPick:i===p})); e.pxDone=true; e.pxN=C.n; e.d=(e.d||'')+` · 🎭 ${C.n} (รองนายกฯ รักษาการ) คิดในใจ: "${PXTHINK[pc.k]||'ทางนี้ปลอดภัยสุด'}" อยากเลือก "${cutQ(pc.t,40)}${pc.t.length>40?'…':''}"`; return e; }
+  e.c=keep.map(i=>({...e.c[i],pxPick:i===p})); e.pxDone=true; e.pxN=C.n; e.d=(e.d||'')+` · 🎭 ${C.n} (รองนายกฯ รักษาการ) คิดในใจ: "${PXTHINK[pc.k]||'ทางนี้ปลอดภัยสุด'}" อยากเลือก "${fullQ(pc.t)}"`; return e; }
 /* ผลรายปีและการหักหลัง */
 function pxDirt(){ const grey=(G.log||[]).filter(l=>['grey','traffic','gamble'].includes(l.k)).length; return (G.walletDirty||0)>0||grey>=3||(G.strikeLog||[]).length>0||(G.fundTake||[]).length>0; }
 function pxRisk(){ const P=G.proxy; if(!P) return 0; return P.def>=P.loyal?Math.min(.6,(P.def-P.loyal+10)/60):0; }
@@ -2731,7 +2731,7 @@ function spStepEvent(S,src,i){ const st=SPSTEP[S.kind][i], tot=SPSTEP[S.kind].le
   if(go.p!==undefined){ go.ff={law:-2,img:-1}; go.fh=`ไม่ผ่าน: ${st.n}`; go.fr='คำสั่งก่อนหน้าจึงไม่มีกฎหมายรองรับ'; }
   const C=[go]; if(i===0) C.push({t:'ทำต่อโดยไม่มีกฎหมายรองรับ',legis:false,k:'grey',pc:0,spl:1,fx:{law:-3,cor:2,intl:-1},h:'รัฐบาลใช้อำนาจโดยไม่มีกฎหมายรองรับ',r:'นักกฎหมายเตือนว่าเสี่ยงถูกฟ้อง และเป็นแฟ้มให้ฝ่ายค้าน'});
   C.push({t:'ถอนเรื่อง ยกเลิกคำสั่งนี้',k:'nation',pc:0,spl:1,fx:{law:1,pop:-1,stab:-1},h:'รัฐบาลถอนคำสั่ง',r:'ดูไม่เด็ดขาด แต่ไม่ผิดกฎหมาย'});
-  return markLegis({id:`spl_${S.id}_${G.year}_${i}`,cat:`⚖️ วาระแทรก · ${S.n} (ขั้นตอน ${i+1}/${tot})`,yr:`ต่อจากวาระ "${cutQ((src.title||''),28)}"`,raw:true,splaw:1,spS:S.id,title:i===0?`ต้องใช้${S.n}รองรับคำสั่งเมื่อกี้`:`${S.n}: ${st.n}`,
+  return markLegis({id:`spl_${S.id}_${G.year}_${i}`,cat:`⚖️ วาระแทรก · ${S.n} (ขั้นตอน ${i+1}/${tot})`,yr:`ต่อจากวาระ "${fullQ(src.title)}"`,raw:true,splaw:1,spS:S.id,title:i===0?`ต้องใช้${S.n}รองรับคำสั่งเมื่อกี้`:`${S.n}: ${st.n}`,
    d:i===0?`คำสั่งเมื่อกี้ทำได้ตามกฎหมายเฉพาะเมื่อมี${S.n} · ขั้นตอนจริงมี ${tot} ขั้น: ${SPSTEP[S.kind].map((x,j)=>`${j+1}) ${x.n}`).join(' → ')} · ทุกขั้นจะแทรกเป็นวาระต่อกันจนจบ`:`ขั้นตอนที่ ${i+1} จาก ${tot} · ${st.n}`,c:C,_src:src.title}); }
 
 /* ---- 128) เสนอเจ้าภาพจากแฟ้มเลขา: ข้ามไปหน้าแรกของการประมูลเลย · แฟ้มเลขาย่อเก็บได้ ---- */
@@ -2869,12 +2869,12 @@ function doVanity(id,fr){ const V=VANITY.find(x=>x.id===id); G.vanity=G.vanity||
   G.vanity[id]={y:G.year,fr:!!fr}; G.log.push({year:G.year,ev:'โปรเจ็กต์สร้างความนิยม',ch:V.n+(fr?' (พรรคพวกรับงาน)':''),k:fr?'grey':'populist',ok:true,harm:[]}); return true; }
 function spVol(kind){ const G2=SPGRP[kind]||{sup:[],opp:[]}; const sat=k=>100-(G.grp[k]??50); const s=G2.sup.map(sat), o=G2.opp.map(sat); const sup=s.length?s.reduce((a,b)=>a+b)/s.length:50, opp=o.length?o.reduce((a,b)=>a+b)/o.length:50;
   const noise=(Math.random()-.5)*.24; return {p:Math.max(.15,Math.min(.92,.55+(sup-50)/250+(opp-50)/200+(G.s.pop-50)/300+noise)),sup:Math.round(sup),opp:Math.round(opp)}; }
-function spFailEvent(S,i,src){ const F=SPFX[S.kind]; return {id:`spf_${S.id}_${G.year}_${i}`,raw:true,splaw:1,cat:`⚖️ วาระแทรก · ${S.n} ตกขั้นที่ ${i+1}`,yr:`ต่อจากวาระ "${cutQ(String(src||''),28)}"`,title:`${S.n}ไม่ผ่านขั้น "${SPSTEP[S.kind][i].n}" จะเอาอย่างไร`,
+function spFailEvent(S,i,src){ const F=SPFX[S.kind]; return {id:`spf_${S.id}_${G.year}_${i}`,raw:true,splaw:1,cat:`⚖️ วาระแทรก · ${S.n} ตกขั้นที่ ${i+1}`,yr:`ต่อจากวาระ "${fullQ(src)}"`,title:`${S.n}ไม่ผ่านขั้น "${SPSTEP[S.kind][i].n}" จะเอาอย่างไร`,
   d:`ขั้นตอนตามกฎหมายสะดุด รัฐบาลยังสั่งการต่อได้แบบไม่มีกฎหมายรองรับ แต่ผลเสียหนัก: นิติธรรม −6 คอร์รัปชัน +3 ความเชื่อมั่นโลก −3 ภาพลักษณ์ −2 ใบเตือนจริยธรรม +1 และกลุ่มต่างๆ ไม่พอใจ`,c:[
   {t:`ประกาศใช้ต่อทั้งที่ไม่มีกฎหมายรองรับ (ได้ผล: ${F.t})`,k:'grey',pc:0,spl:1,noSen:true,fx:{...Object.fromEntries(Object.entries(F.fx).map(([k,v])=>[k,v])),law:(F.fx.law||0)-6,cor:3,intl:(F.fx.intl||0)-3,img:(F.fx.img||0)-2},grp:{youth:8,indep:6},spNoLaw:1,h:`รัฐบาลประกาศใช้${S.n}โดยไม่มีกฎหมายรองรับ`,r:'นักกฎหมายทั่วประเทศออกแถลงการณ์ ฝ่ายค้านเตรียมยื่นศาล'},
   {t:'ยอมรับผล ยกเลิกคำสั่งนี้',k:'law',pc:0,spl:1,noSen:true,fx:{law:1,pop:-1},h:'รัฐบาลยอมรับผลตามกระบวนการ',r:'ดูไม่เด็ดขาด แต่รักษาหลักนิติธรรม'}]}; }
 function mlawStep(ev,ch,i){ const st=MLSTEP[i], last=i===MLSTEP.length-1;
-  return {id:`ml_${ev.id}_${i}`,raw:true,mlOf:ev.id,billName:ev.title,cat:`🏛️ วาระแทรก · ร่างกฎหมาย (ขั้นตอน ${i+2}/${MLSTEP.length+1})`,yr:`ต่อจากวาระ "${cutQ(String(ev.title),28)}"`,title:`ร่างกฎหมาย: ${st.n}`,
+  return {id:`ml_${ev.id}_${i}`,raw:true,mlOf:ev.id,billName:ev.title,cat:`🏛️ วาระแทรก · ร่างกฎหมาย (ขั้นตอน ${i+2}/${MLSTEP.length+1})`,yr:`ต่อจากวาระ "${fullQ(ev.title)}"`,title:`ร่างกฎหมาย: ${st.n}`,
    d:`ร่างที่รัฐบาลเสนอเรื่อง "${ev.title}" ต้องผ่านขั้นตอนจริงจนจบในปีนี้: ยื่นร่าง → ${MLSTEP.map(x=>x.n).join(' → ')} → วุฒิสภามีสิทธิ์ยับยั้งภายในกรอบเวลา · ผลของกฎหมายจะเกิดเมื่อผ่านขั้นสุดท้าย`,c:[
    {t:`ลงมติ: ${st.n}`,k:'law',pc:i===0?3:4,legis:true,noSen:!last,fx:last?{...(ch.fx||{})}:{},grp:last?ch.grp:undefined,pty:last?ch.pty:undefined,devB:last?ch.devB:undefined,mlI:i,mlSrc:ch,h:last?(ch.h||'กฎหมายผ่านสภา'):`ผ่าน${st.n}`,r:last?(ch.r||''):'ขั้นตอนถัดไปแทรกเป็นวาระต่อทันที'},
    {t:'ถอนร่าง',k:'nation',pc:0,fx:{pop:-1},h:'รัฐบาลถอนร่างกฎหมาย',r:'ร่างตกไป'}]}; }
@@ -3412,6 +3412,8 @@ function hudFix(h){ if(!h||h._b78) return; h._b78=1; const S=h.querySelector('.s
 function hostTransOk(at){ const pd=['airport','expressway','transit'].some(id=>G.pDone&&G.pDone[id]&&G.pDone[id].q>=0); const pr=(G.projects||[]).some(p=>['airport','expressway','transit'].includes(p.id)&&PD[p.id]&&p.start+PD[p.id].years<=at); const inf=(G.infra||[]).some(x=>!x.collapsed&&(x.done||x.at<=at)); return pd||pr||inf; }
 /* ---- หน้าวาระ: คำอธิบายยาว แยกใจความหลักกับรายละเอียด · ตัวเลือกยาว แยกชื่อกับเงื่อนไข ---- */
 /* b233: ตัดชื่อยาวที่อยู่ในเครื่องหมายคำพูด โดยไม่ทิ้งวงเล็บหรือคำพูดค้างครึ่งเดียว และไม่ตัดสระ/วรรณยุกต์ */
+/* b262 · ข้อความที่ผู้เล่นใช้ตัดสินใจ (ตัวเลือก ชื่อวาระ คำแนะนำ) ใช้ fullQ ห้ามตัดด้วย … · cutQ เหลือไว้เฉพาะแจ้งเตือนชั่วคราวและบันทึก */
+function fullQ(t){ return cutQ(t,Infinity); }
 function cutQ(t,n){ t=String(t||'').replace(/"([^"]*)"/g,'‘$1’').replace(/"/g,''); let s=t; if(t.length>n){ let k=n; while(k<t.length&&/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e\ufe0f\u200d]/.test(t[k])) k++; s=t.slice(0,k); if(/[\ud800-\udbff]$/.test(s)) s=s.slice(0,-1); const sp=s.lastIndexOf(' '); if(sp>n*.6) s=s.slice(0,sp); }
   for(const [a,b] of [['(',')'],['‘','’']]) if(s.split(a).length!==s.split(b).length) s=s.slice(0,s.lastIndexOf(a)); s=s.trim().replace(/[·,:]$/,'').trim(); return s===t.trim()?s:s+'…'; }
 function splitTop(s){ const out=[]; let d=0, cur=''; for(let i=0;i<s.length;i++){ const ch=s[i]; if(ch==='('||ch==='（') d++; if(ch===')'||ch==='）') d=Math.max(0,d-1); if(d===0&&s.startsWith(' · ',i)){ out.push(cur); cur=''; i+=2; continue; } cur+=ch; } out.push(cur); return out.map(x=>x.trim()).filter(Boolean); }
@@ -4477,7 +4479,7 @@ function advOf(ev){ const C=ev.c.map((c,i)=>({c,i})).filter(x=>x.c&&!x.c.trip); 
   const mm=(typeof minsOf==='function'?minsOf(ev):[]).find(m=>m&&!['fin','opm'].includes(m.id)), mc=mm&&G.cab&&G.cab[mm.id], msk=mc?mc.sk:3;
   const mw=mm?Object.keys({...(mm.now||{}),...(mm.long||{})}).reduce((W,k)=>(W[k]=(W[k]||0)+1.5,W),{eco:.5,pop:.5,stab:.5,law:.5,intl:.5,cor:.5}):null;
   const mn=mm?best((c,i)=>{ const v=advScore(c,mw)*sc(c), k=1.4-msk*.12; return v+Math.abs(v)*nz(i,'#'+mm.id)*3*k+nz(i,'#+'+mm.id)*5*k; }):null;
-  const nm=x=>`"${esc(String(x.c.t||'').replace(/\s*\(.*$/,'').slice(0,42))}${(x.c.t||'').length>42?'…':''}"`;
+  const nm=x=>`"${esc(String(x.c.t||'').replace(/\s*\(.*$/,''))}"`;
   const fc=G.cab&&G.cab.fin, L=[];
   if(mn) L.push(`<li><b>${mm.i} ${mc&&mc.name?'รมว.'+esc(mm.n)+' '+esc(mc.name):'กระทรวง'+esc(mm.n)}</b> แนะนำ ${nm(mn)}<small>มองจากงานของกระทรวง${esc(mm.n)}</small></li>`);
   if(fin) L.push(`<li><b>💰 ${fc&&fc.name?'รมว.คลัง '+esc(fc.name):'กระทรวงการคลัง'}</b> แนะนำ ${nm(fin)}<small>มองจากเงินคลังและเศรษฐกิจ</small></li>`);
