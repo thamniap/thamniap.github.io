@@ -1849,7 +1849,7 @@ function saIntroCard(){ if(typeof document==='undefined'||!document.getElementBy
    <li><span aria-hidden="true">⚡</span><div><b>ทำแทนในปุ่มเดียว</b><small>${esc(sx('บางเรื่อง{me}จัดการให้ ท่านแค่อนุมัติ'))}</small></div></li></ul>
    <p class="saikey"><b>สีกรอบเลขาฯ ด้านล่างจอ</b> 🔴 ต้องทำ · 🟠 ควรทำ · 🔵 ควรรู้</p>
    <button class="btn red u-w100" data-k="ok">เข้าใจแล้ว</button></div>`;
-  document.body.appendChild(o); const x=()=>{ try{ localStorage.setItem('pm_saintro','1'); }catch(e){} saDockHello(o); }; o.querySelectorAll('[data-k]').forEach(b=>b.onclick=x); } function toastLive(){ const b=document.getElementById('toastbox'), now=Date.now(); _tRecent=_tRecent.filter(x=>now-x<300); return (b?b.querySelectorAll('.toast').length:0)+_tRecent.length; }
+  document.body.appendChild(o); saIntroWire(o,()=>{ G.saIntro1=1; }); } function toastLive(){ const b=document.getElementById('toastbox'), now=Date.now(); _tRecent=_tRecent.filter(x=>now-x<300); return (b?b.querySelectorAll('.toast').length:0)+_tRecent.length; }
 function toastPump(){ while(_tq.length&&toastLive()<2){ const [t,o]=_tq.shift(); _tRecent.push(Date.now()); _toastRaw(t,o); } if(_tq.length) setTimeout(toastPump,400); }
 
 /* b180 · นักข่าวทำเนียบถามตรง = ป๊อปอัปคั่นระหว่างวาระ ปีละครั้ง ไม่ใช่วาระ ไม่นับโควตาวาระ (ผู้ใช้อนุมัติ) */
@@ -1996,7 +1996,7 @@ function oppSaIntroCard(){ if(oppSaIntroSeen()||!document.getElementById('otabs'
    <li><span aria-hidden="true">🧮</span><div><b>คิดจากตัวเลขจริงของพรรค</b><small>${esc(sx('{me}บอกวิธีที่คุ้มที่สุดเท่าที่ทุนและเงินพรรคจ่ายไหว'))}</small></div></li></ul>
    <p class="saikey"><b>สีกรอบเลขาฯ ด้านล่างจอ</b> 🔴 ต้องทำ · 🟠 ควรทำ · 🔵 ควรรู้</p>
    <button class="btn red u-w100" data-k="ok">เข้าใจแล้ว</button></div>`;
-  document.body.appendChild(o); const x=()=>{ try{ localStorage.setItem('pm_saintro_opp','1'); }catch(e){} saDockHello(o); }; o.querySelectorAll('[data-k]').forEach(b=>b.onclick=x); }
+  document.body.appendChild(o); saIntroWire(o,()=>{ G.saIntroO=1; }); }
 /* ปุ่มบน HUD = เลขาฯ ผู้ช่วยสะสางงาน (ถ้าเลขาฯ ไม่อยู่ เป็นสมุดงานนายกฯ) */
 function tbSecIcon(){ try{ if(!G||G.secDead||G.preElection) return; document.querySelectorAll('.hud .tbk').forEach(b=>{ const t=b.firstChild; if(t&&t.nodeType===3&&t.nodeValue.includes('📒')){ t.nodeValue=SEC().i; b.setAttribute('aria-label','เลขาฯ ผู้ช่วยสะสางงาน'); } }); }catch(e){} }
 function histBox(t){ return `<details class="histx"><summary>📚 เรื่องจริงเบื้องหลัง</summary><p>${esc(t)}</p></details>`; }

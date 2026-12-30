@@ -4410,7 +4410,7 @@ function saDock(L,back){ if(typeof document==='undefined') return; document.quer
   const lvIt=(cls==='ok')?null:(items.find(x=>x.key===S.cur&&S.st[x.key]==='todo')||(yearTab==='sum'&&todo.find(x=>x.key===S.pin))||todo.find(x=>x.tab===yearTab)||todo[0]); const lv=lvIt&&FLVN[lvIt.lv]?lvIt.lv:''; if(lv) head=`<em class="sdlv">${FLVN[lv][0]} ${FLVN[lv][1].replace(/ ไม่บังคับ$/,'')}</em>${lv==='should'||lv==='rec'?'<span class="sdop" title="ความเห็นเลขาฯ ไม่ใช่ข้อเท็จจริงของระบบ">💬<span class="sdopt"> ความเห็นเลขาฯ</span></span> ':''} ${head}`;
   const d=document.createElement('section'); d.className='secdock '+cls+(lv?' lv-'+lv:''); d.dataset.theme='secretary'; d.setAttribute('role','status'); d.setAttribute('aria-label','เลขาฯ ผู้ช่วย');
   d.innerHTML=`<div class="sdh"><span class="pmav" aria-hidden="true">${SEC().i}</span><small>${head}</small><button class="sdlist" data-sa-list="1" aria-label="ดูงานที่ต้องสะสางทั้งหมด">☰</button></div><b class="sdt">${title}</b>${note}<div class="sdb">${btns}</div>`;
-  const cta=$app.querySelector('.cta'); if(cta){ cta.before(d); const sh=cta.closest('.sheet'); if(sh) sh.style.setProperty('--cta-h',cta.offsetHeight+'px'); } else $app.querySelector('.sheet')?.append(d);
+  const cta=$app.querySelector('.cta'); if(cta){ cta.before(d); const sh=cta.closest('.sheet'); if(sh) sh.style.setProperty('--cta-h',ctaH(cta)+'px'); } else $app.querySelector('.sheet')?.append(d);
   if(cls==='ok') Motion.play('sec',1,{key:'sadone_'+S.cur}); }
 function saRender(back){ if(typeof document==='undefined'||!$app||!$app.querySelector('.tabbody')){ document.querySelectorAll('.sadock').forEach(x=>x.remove()); return; }
   document.querySelectorAll('.flowbar').forEach(x=>x.remove());
@@ -5010,7 +5010,10 @@ function hearSync(){ try{ const hb=document.getElementById('hearb'); if(!hb) ret
   hb.disabled=false; if(hb._want&&G.pc>=2) flip(true); sm.textContent='ช่วยลดผลเสีย: '+L.join(' · '); }catch(e){} }
 
 /* b180 · ครั้งแรกที่เลขาฯ พาทำ: การ์ดครึ่งจอแนะนำตัวช่วยด้วยภาษาเลขาฯ คุยกับนายกฯ · แสดงครั้งเดียว (#60) */
-function saIntroSeen(){ try{ return localStorage.getItem('pm_saintro')==='1'; }catch(e){ return true; } }
+/* b265: จำในรอบนี้ (G) ไม่ใช่จำทั้งเครื่อง เดิมคนที่เคยเห็นแล้วจะไม่เห็นอีกเลยเมื่อเริ่มรอบใหม่ · เลือกไม่ให้แนะนำอีกได้เอง (pm_saintro_off) · เซฟเก่าที่ผ่านปีแรกแล้วถือว่าเห็นแล้ว */
+function saIntroOff(){ try{ return localStorage.getItem('pm_saintro_off')==='1'; }catch(e){ return false; } }
+function saIntroSeen(){ return !G||!!G.saIntro1||G.year>1||saIntroOff(); }
+function saIntroWire(o,done){ const b=o.querySelector('.sheet > .btn[data-k="ok"]'); if(b) b.insertAdjacentHTML('afterend','<button type="button" class="btn ghost u-w100 u-mt10" data-k="off">ไม่ต้องแนะนำอีกในรอบหน้า</button>'); o.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{ if(x.dataset.k==='off') try{ localStorage.setItem('pm_saintro_off','1'); }catch(e){} done(); saDockHello(o); }); }
 
 /* b180 · หัวข้อในแท็บติดใต้แถบแท็บขณะเลื่อนอ่านในหัวข้อนั้น (#49) */
 function setYtb(){ try{ const w=document.querySelector('#app .ytwrap'), h=document.querySelector('.hud'); if(!w) return; const v=Math.round((h?h.getBoundingClientRect().height:0)+w.getBoundingClientRect().height); document.documentElement.style.setProperty('--ytb',v+'px'); }catch(e){} }
@@ -5359,10 +5362,10 @@ function sdClamp(d){ if(!d) return; const t=d.querySelector('.sdt'), n=d.querySe
   const stop=()=>{ clearTimeout(_saIdleT); ev.forEach(x=>window.removeEventListener(x,stop,true)); }; setTimeout(()=>ev.forEach(x=>window.addEventListener(x,stop,{capture:true,once:true})),300);
   _saIdleT=setTimeout(()=>{ stop(); const t=document.querySelector('.sa-target'); if(!t) return; try{ localStorage.setItem('pm_sanudge','1'); }catch(e){} try{ t.scrollIntoView({block:'center',behavior:(typeof Motion!=='undefined'&&Motion.reduced&&Motion.reduced())?'auto':'smooth'}); }catch(e){} t.classList.add('sa-nudge'); setTimeout(()=>t.classList.remove('sa-nudge'),2600); },6000); }
 /* การ์ดแนะนำเลขาฯ: มาทันทีที่เข้าหน้าปีงบประมาณปีที่ 1 (รัฐบาล) หรือห้องยุทธศาสตร์ครั้งแรก (ฝ่ายค้าน) · ถ้ามีหน้าต่างอื่นค้างอยู่ จะขึ้นต่อทันทีที่ปิด */
-function saIntroWhenFree(fn,tries){ tries=tries||0; if(tries>150) return; if(document.querySelector('.overlay')||(G&&(G.alignNeed||G._alignJust))) return setTimeout(()=>saIntroWhenFree(fn,tries+1),400); fn(); }
-function oppSaIntroSeen(){ try{ return localStorage.getItem('pm_saintro_opp')==='1'; }catch(e){ return true; } }
+function saIntroWhenFree(fn,tries){ tries=tries||0; if(tries>4500) return; if(document.querySelector('.overlay')||(G&&(G.alignNeed||G._alignJust))) return setTimeout(()=>saIntroWhenFree(fn,tries+1),400); fn(); }
+function oppSaIntroSeen(){ return !G||!!G.saIntroO||G.year>2||saIntroOff(); }
 /* การ์ดแนะนำเลขาฯ อีกครั้งเมื่อพลิกจากฝ่ายค้านมาเป็นรัฐบาล (งานต่างจากเดิม) · ครั้งเดียวต่อเกม */
-function saIntroGov5(){ if(!document.getElementById('ytabs')||G.saIntroG5) return; G.saIntroG5=1; try{ localStorage.setItem('pm_saintro','1'); }catch(e){} document.querySelectorAll('.saintroov').forEach(x=>x.remove()); const S=SEC(), o=document.createElement('div'); o.className='overlay saintroov'; o.dataset.theme='secretary';
+function saIntroGov5(){ if(!document.getElementById('ytabs')||G.saIntroG5) return; G.saIntroG5=G.saIntro1=1; document.querySelectorAll('.saintroov').forEach(x=>x.remove()); const S=SEC(), o=document.createElement('div'); o.className='overlay saintroov'; o.dataset.theme='secretary';
   o.innerHTML=`<div class="sheet modal saintro" role="dialog" aria-labelledby="sai5h"><div class="memo-head"><div><small>เลขาฯ ผู้ช่วยสะสางงาน · จากฝ่ายค้านสู่ทำเนียบ</small><h2 id="sai5h">${S.i} ${esc(sx('งานรัฐบาลต่างจากฝ่ายค้าน{k} {me}ช่วยแบบนี้'))}</h2></div></div>
    <ul class="saiul saisteps"><li><span aria-hidden="true">📋</span><div><b>สรุปงานต้นปี</b><small>${esc(sx('ตั้ง ครม. จัดงบ นโยบายที่สัญญาไว้ เรียงให้ว่าเรื่องไหนต้องทำก่อนเปิดแฟ้มวาระ'))}</small></div></li>
    <li><span aria-hidden="true">🏛️</span><div><b>มรดกรัฐบาลก่อน</b><small>${esc(sx('เรื่องค้างจากรัฐบาลก่อนจะเป็นวาระแรกของปีนี้'))}</small></div></li>
@@ -5387,9 +5390,11 @@ function honTop(){ if(yearTab!=='hon') return; const tb=document.querySelector('
   const row=nav.querySelector('.hsrow')||nav, at=row.querySelector('button'); T.filter(t=>t.nextElementSibling!==W&&!/ความสำเร็จ/.test(t.textContent)).forEach((t,i)=>{ t.id=t.id||'hjt_'+i; const b=document.createElement('button'); b.type='button'; b.className='hjt'; b.dataset.hj=t.id; b.textContent=t.textContent.trim().replace(/ของรัฐบาลนี้.*$/,''); row.insertBefore(b,at); }); T[0].before(nav); catSticky(); }
 /* b257 · จัดการได้ครบโดยไม่ต้องเปิดเลขาฯ: เลขแดงเดียวกันตามไปทุกชั้น (แท็บ → ปุ่มหมวด → หัวข้อ) ปุ่มเปิดแฟ้มเตือนว่ายังมีเรื่องเหลือ (ไม่บอกตัวเลข เพราะจะสับสนกับจำนวนวาระ) และการ์ดที่เพิ่งครบเงื่อนไขปีนี้มีป้ายบอก
    ปุ่มหมวดเปิดเฉพาะหัวข้อที่มีเลขแดง ไม่กางทั้งหมวดพร้อมกัน */
+/* ความสูงแถบล่าง: ปุ่ม และบรรทัดเตือนที่อยู่เหนือปุ่ม */
+function ctaH(x){ const n=x.querySelector('.nxleft'); return x.offsetHeight+(n?n.offsetHeight+(getComputedStyle(x).position==='fixed'?0:8):0); }
 function jobMarks(){ const tb=document.querySelector('#app .tabbody'); if(!tb) return;
   tb.querySelectorAll('.catnav [data-tj],.catnav [data-hj]').forEach(b=>{ const o=b.querySelector('.secdot'); if(o) o.remove(); let n=0, x=document.getElementById(b.dataset.tj||b.dataset.hj); if(!x||!b.dataset.tj) return; x=x.nextElementSibling; while(x&&!x.classList.contains('tabdiv')){ x.querySelectorAll('summary > .secdot').forEach(d=>n+=+d.textContent||0); x=x.nextElementSibling; } if(n) b.insertAdjacentHTML('beforeend',`<i class="secdot" aria-label="ควรดู ${n} เรื่อง">${n}</i>`); });
-  const nx=document.getElementById('nx'), I=[...document.querySelectorAll('#ytabs .tab i')].map(i=>+i.textContent||0).filter(Boolean); if(nx&&/เปิดแฟ้มวาระ/.test(nx.textContent)){ const o=nx.querySelector('.nxleft'); if(o) o.remove(); if(I.length) nx.insertAdjacentHTML('beforeend',`<small class="nxleft">ยังมีเรื่องควรดูในแท็บที่มีเลขแดง</small>`); const sh=nx.closest('.sheet'); if(sh) sh.style.setProperty('--cta-h',nx.offsetHeight+'px'); }
+  const nx=document.getElementById('nx'), I=[...document.querySelectorAll('#ytabs .tab i')].map(i=>+i.textContent||0).filter(Boolean); if(nx&&/เปิดแฟ้มวาระ/.test(nx.textContent)){ const o=nx.querySelector('.nxleft'); if(o) o.remove(); if(I.length) nx.insertAdjacentHTML('beforeend',`<small class="nxleft"><i class="nxdot" aria-hidden="true"></i>ยังมีเรื่องควรดูในแท็บที่มีเลขแดง</small>`); const sh=nx.closest('.sheet'); if(sh) sh.style.setProperty('--cta-h',ctaH(nx)+'px'); }
   /* การ์ดที่ปีก่อนยังทำไม่ได้ แล้วปีนี้ครบเงื่อนไข */ const M=G.mkL=G.mkL||{}; tb.querySelectorAll('.mcard[data-mk]').forEach(c=>{ const k=c.dataset.mk; if(c.matches('.locked')){ M[k]=0; return; } if(M[k]===undefined) return; if(M[k]===0) M[k]=G.year; if(M[k]!==G.year){ delete M[k]; return; } const s=c.querySelector('.mhead small'); if(s&&!c.querySelector('.mknew')) s.insertAdjacentHTML('afterbegin','<span class="tag mknew">🆕 ครบเงื่อนไขแล้ว</span> '); }); }
 /* b206: ระหว่างพิจารณาวาระ (รัฐบาล) ไม่มีทางออกไปหน้าปีงบประมาณจนกว่าจะพิจารณาครบ · ฝ่ายค้านใช้ O.phase='field' กันไว้อยู่แล้ว */
 function agLocked(){ try{ return typeof document!=='undefined'&&!!G&&!G.over&&!G.oppMode&&!G.elecMode&&!G.preElection&&G._agOn===G.year&&Array.isArray(G.turnEvents)&&evIndex<G.turnEvents.length; }catch(e){ return false; } }
