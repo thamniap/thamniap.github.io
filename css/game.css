@@ -3257,11 +3257,15 @@ html.fitpage{overflow-y:hidden}html.fitpage body,.fitov{touch-action:pan-x pinch
 #app .tabbody>.laterbtn{width:100%;margin:var(--sp-5) 0 0}
 /* b266 · แถบเลขาฯ หลบตอนเลื่อนอ่าน เหลือขอบบนให้แตะ */
 @media (max-width:699px){
- #app .secdock.sdmini .sdx{display:none}
+
+ /* b268 · ย่ออยู่ก็เห็นครบสองปุ่ม: ข้อความแถวบน ปุ่มแถวล่าง */
+ #app .secdock.sdmini:has(.sdb .btn+.btn){flex-wrap:wrap;padding-bottom:var(--sp-2)}
+ #app .secdock.sdmini:has(.sdb .btn+.btn) .sdb{order:5;flex:1 0 100%;max-width:none}#app .secdock.sdmini .sdb .btn+.btn,#app .secdock.sdmini .sdb .btn:has(+.btn){display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;padding-left:var(--sp-2);padding-right:var(--sp-2);white-space:nowrap}
+ #app .secdock.sdmini .sdask{order:0;flex:1 0 100%}#app .secdock.sdmini:has(.sdask){flex-wrap:wrap}
  #app .secdock{transition:transform .24s var(--mo-ease)}
- html[data-dock="tuck"] #app .secdock:not(.cur){transform:translateY(calc(100% - 21px));z-index:2;animation:none;cursor:pointer}
- html[data-dock="tuck"] #app .secdock:not(.cur)>*{visibility:hidden}
- html[data-dock="tuck"] #app .secdock:not(.cur)::before{content:'▴ เลขาฯ';position:absolute;top:0;left:0;right:0;text-align:center;font-size:var(--fs-xs);font-weight:700;line-height:26px;color:var(--theme-primary)}
+ html[data-dock="tuck"] #app .secdock:not(.cur,:has([data-sa-next])){transform:translateY(calc(100% - 21px));z-index:2;animation:none;cursor:pointer}
+ html[data-dock="tuck"] #app .secdock:not(.cur,:has([data-sa-next]))>*{visibility:hidden}
+ html[data-dock="tuck"] #app .secdock:not(.cur,:has([data-sa-next]))::before{content:'▴ เลขาฯ';position:absolute;top:0;left:0;right:0;text-align:center;font-size:var(--fs-xs);font-weight:700;line-height:26px;color:var(--theme-primary)}
 }
 @media (max-width:699px) and (prefers-reduced-motion:reduce){#app .secdock{transition:none}}
 
@@ -3271,3 +3275,7 @@ html.fitpage{overflow-y:hidden}html.fitpage body,.fitov{touch-action:pan-x pinch
 /* b267 · หน้าแรก: แถบล่างสองปุ่มเมื่อมีบันทึกค้าง และข้อความบันทึกอยู่กึ่งกลาง */
 #app .startfoot>.btn.ghost{flex:0 0 auto;background:transparent;border-color:#f3ebdc;color:#f3ebdc}
 .startsheet :is(.savenote,.savewarn){margin:0;padding-top:var(--sp-4);border-top:1px solid var(--c-border);text-align:center}
+
+/* b268 · เลขาฯ เสนอตัวเมื่อดูเหมือนหลง: ขยับสองรอบแล้วหยุด */
+.sdask{margin:0;font-size:var(--fs-sm);font-weight:700;line-height:1.4;color:var(--theme-primary)}
+@media (prefers-reduced-motion:no-preference){#app .secdock.sdlost{animation:sdhey .7s ease-in-out 2}}
