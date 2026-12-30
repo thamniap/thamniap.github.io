@@ -4891,7 +4891,7 @@ flowWrap('choose','reliefApply2',prev=>function(ev,ch){ const opp=!!(G&&G.oppEle
 flowWrap('oppStatInfo','electionSeats',prev=>function(k){ if(!/^el_/.test(k)) return prev(k); let seat=0; try{ seat=electionSeats(0,true).tot.gov; }catch(e){}
   const D={el_pop:{i:STATS.pop.i,n:'ความนิยม',v:G.s.pop,d:'ความนิยมของท่านทั่วประเทศ ใช้คิดคะแนนของพรรคในทุกภาคพร้อมกัน ยิ่งสูง ส.ส. ทุกภาคและบัญชีรายชื่อยิ่งได้มาก',up:'นโยบายหาเสียงที่คนชอบ · ดีเบตและเวทีปราศรัยที่ทำได้ดี',dn:'เรื่องอื้อฉาว · ตัวเลือกที่คนส่วนใหญ่ไม่ชอบ'},
    el_trust:{i:'🤝',n:'ความน่าเชื่อถือของท่าน',v:Math.round(G.trust||0),d:'คนเชื่อคำสัญญาของท่านแค่ไหน ยิ่งสูง นโยบายหาเสียงแต่ละข้อยิ่งเพิ่มความนิยมรายภาคได้มาก (60 คือได้ผลเต็มตามที่สัญญา)',up:'ทำตามสัญญาเดิมได้ · หาเสียงตรงกับอุดมการณ์ของพรรค',dn:'ให้สัญญาที่ขัดกับอุดมการณ์ · ผิดสัญญาที่เคยให้'},
-   el_seat:{i:'🪑',n:'ที่นั่งคาดการณ์ของพรรค',v:seat,d:'ประมาณจากความนิยมทั่วประเทศ ความนิยมรายภาค และเสถียรภาพตอนนี้ ต้องได้ 251 จาก 500 จึงตั้งรัฐบาลพรรคเดียวได้ ผลจริงวันเลือกตั้งอาจคลาดเคลื่อนได้',up:'เพิ่มความนิยมรายภาคในภาคที่มี ส.ส. มาก',dn:'ความนิยมหรือเสถียรภาพลดลง'}}[k]; if(!D) return;
+   el_seat:{i:'🪑',n:'ที่นั่งคาดการณ์ของพรรค',v:reElec()?seatRange().join('–'):seat,d:reElec()?'คิดจากผลงานรัฐบาล ความนิยม ฐานเสียงรายภาค และจำนวนสมัยที่เป็นรัฐบาล ผลจริงอยู่ในช่วงนี้ถ้าไม่มีอะไรเปลี่ยน นโยบายหาเสียงและกลยุทธ์ที่เลือกจะขยับผลต่อจากนี้ ต้องได้ 251 จาก 500 จึงตั้งรัฐบาลพรรคเดียวได้':'ประมาณจากความนิยมทั่วประเทศ ความนิยมรายภาค และเสถียรภาพตอนนี้ ต้องได้ 251 จาก 500 จึงตั้งรัฐบาลพรรคเดียวได้ ผลจริงวันเลือกตั้งอาจคลาดเคลื่อนได้',up:'เพิ่มความนิยมรายภาคในภาคที่มี ส.ส. มาก',dn:'ความนิยมหรือเสถียรภาพลดลง'}}[k]; if(!D) return;
   const o=document.createElement('div'); o.className='overlay';
   o.innerHTML=`<div class="sheet modal" role="dialog" aria-labelledby="osth"><div class="memo-head"><div><small>ค่าช่วงเลือกตั้ง</small><h2 id="osth">${D.i} ${D.n} ${D.v}</h2></div><button class="hbtn dark" data-close="1" aria-label="ปิด">✕</button></div><p>${D.d}</p><div class="al ok">⬆️ <b>เพิ่มขึ้นจาก</b> ${D.up}</div><div class="al bad">⬇️ <b>ลดลงเพราะ</b> ${D.dn}</div><button class="btn red u-w100 u-mt10" data-close="1">เข้าใจแล้ว</button></div>`;
   document.body.appendChild(o); o.addEventListener('click',e=>{ if(e.target===o||e.target.closest('[data-close]')) o.remove(); }); });
@@ -5740,13 +5740,17 @@ termEndNote=(function(prev){ return function(...a){ const t=prev(...a), v=elecTi
 
 /* ================= b263 · เลือกตั้งซ้ำแพ้ได้จริง ไม่มีการสุ่มหลังรู้ผลคะแนน =================
    ใช้กับเลือกตั้งที่ผู้เล่นเป็นรัฐบาลอยู่เท่านั้น ครั้งแรกและตอนเป็นฝ่ายค้านใช้กติกาเดิม */
-const ELEC_RULE={rec:65,cap:20,angry:60};
+const ELEC_RULE={rec:65,cap:20,up:10,popW:.35,angry:60};
+/* ฐานเดิมของ 400 เขต สุ่มครั้งเดียวตอนเริ่มรัฐบาล · เซฟเก่าสร้างจากรหัสรัฐบาล จึงได้ค่าเดิมทุกครั้ง */
+function distSeed(){ if(!G.distSeed) G.distSeed=1+parseInt(hsh(runId()+'|'+(G.ptyV?JSON.stringify(G.ptyV):'')).toString().replace(/\D/g,'').slice(0,9)||'7',10)%2147483000; return G.distSeed; }
+flowAfter('newGame','distSeed',function(){ G.distSeed=1+Math.floor(Math.random()*2147483000); });
+function elecPopW(){ return reElec()?ELEC_RULE.popW:.4; }
 function reElec(){ return !!G&&!G.preElection&&!G.oppElec&&!G.oppMode; }
 /* ผลงาน: เฉลี่ยเศรษฐกิจ เสถียรภาพ นิติธรรม และความโปร่งใส ต่ำกว่าเกณฑ์หักคะแนนทุกภาคแต้มต่อแต้ม */
 const REC_KEYS=[['eco','เศรษฐกิจ'],['stab','เสถียรภาพ'],['law','นิติธรรม'],['cor','ความโปร่งใส']];
 function elecRecV(k){ return k==='cor'?100-G.s.cor:G.s[k]; }
 function elecRecAvg(){ return REC_KEYS.reduce((a,[k])=>a+elecRecV(k),0)/REC_KEYS.length; }
-function elecRec(){ return reElec()?-Math.min(ELEC_RULE.cap,Math.max(0,Math.round(ELEC_RULE.rec-elecRecAvg()))):0; }
+function elecRec(){ return reElec()?Math.max(-ELEC_RULE.cap,Math.min(ELEC_RULE.up,Math.round(elecRecAvg()-ELEC_RULE.rec))):0; }
 /* พรรคที่ไม่พอใจถึงเกณฑ์นี้ไม่ร่วมรัฐบาล: จัดตั้งครั้งแรก 80 · หลังทำงานด้วยกันมาแล้ว 60 · จำไว้ตั้งแต่วันเลือกตั้ง หน้าจัดตั้งจึงใช้เกณฑ์เดียวกับที่ตัดสินแพ้ชนะ */
 function coalAngry(){ return (G&&G.coalCut)||80; }
 flowBefore('choose','coalCut',function(ev,ch){ if(G&&ch&&ch.elec!==undefined) G.coalCut=reElec()?ELEC_RULE.angry:80; });
@@ -5756,14 +5760,29 @@ function reElecOut(){ const g=G.seats.gov, S=id=>G.seats[id]||0; if(g>=251) retu
 const ptyNm=id=>`${PT[id].icon} ${PT[id].name}`;
 function reElecWhy(){ const o=G&&G.elecOut; if(!o) return ''; return o.why==='rank'?`${ptyNm(o.top)} ได้มากที่สุด ${o.n} ที่นั่ง จึงได้ตั้งรัฐบาลก่อน`:`พรรคของท่านได้มากที่สุด แต่รวมกับพรรคที่ยอมร่วมแล้วได้แค่ ${o.n} เสียง ไม่ถึง 251${o.no.length?` พรรคที่ไม่ยอมร่วมเพราะไม่พอใจท่าน: ${o.no.map(ptyNm).join(' ')}`:''}`; }
 flowWrap('regionShares','elecRec',prev=>function(r,bonus){ return prev(r,(bonus||0)+elecRec()); });
-flowAfter('elecParts','elecRec',function(L){ const v=elecRec(); if(v) L.push([`ผลงานรัฐบาลเฉลี่ย ${Math.round(elecRecAvg())} ต่ำกว่า ${ELEC_RULE.rec}`,v]); });
+flowAfter('elecParts','elecRec',function(L){ const v=elecRec(); if(v) L.push([`ผลงานรัฐบาลเฉลี่ย ${Math.round(elecRecAvg())} ${v<0?'ต่ำ':'สูง'}กว่า ${ELEC_RULE.rec}`,v]); });
 /* สองปีสุดท้ายของสมัย: บอกล่วงหน้าให้แก้ทัน ทั้งผลงานที่ฉุดคะแนน และพรรคที่จะไม่ร่วมรัฐบาล */
-function elecRecNote(){ const v=elecRec(); if(!v) return ''; const w=REC_KEYS.map(([k,n])=>[n,Math.round(elecRecV(k))]).sort((a,b)=>a[1]-b[1])[0]; return `ผลงานเฉลี่ย ${Math.round(elecRecAvg())} ต่ำกว่า ${ELEC_RULE.rec} คะแนนเสียงทุกภาค −${-v} ฉุดมากสุดคือ${w[0]} ${w[1]}`; }
+function elecRecNote(){ const v=elecRec(); if(!v) return ''; if(v>0) return `ผลงานเฉลี่ย ${Math.round(elecRecAvg())} สูงกว่า ${ELEC_RULE.rec} คะแนนเสียงทุกภาค +${v}`; const w=REC_KEYS.map(([k,n])=>[n,Math.round(elecRecV(k))]).sort((a,b)=>a[1]-b[1])[0]; return `ผลงานเฉลี่ย ${Math.round(elecRecAvg())} ต่ำกว่า ${ELEC_RULE.rec} คะแนนเสียงทุกภาค −${-v} ฉุดมากสุดคือ${w[0]} ${w[1]}`; }
 function elecNoList(){ return reElec()?OPP.filter(id=>(G.seats[id]||0)>0&&!coalSay(id,ELEC_RULE.angry)):[]; }
-ovForecastRows=(function(prev){ return function(...a){ const L=prev(...a)||[], y=G.year%4; if(!reElec()||G.year>=TOTAL_YEARS||(y!==3&&y!==0)) return L; const w=y===3?'ปีหน้า':'ปลายปีนี้', n=elecRecNote(), no=elecNoList();
-  if(n) L.push({k:'warn',i:'📉',h:'ผลงานจะฉุดคะแนนเลือกตั้ง',d:n,tx:n,w}); if(no.length){ const d=`${no.map(id=>`${PT[id].icon} ${PT[id].name}`).join(' ')} ไม่พอใจท่านตั้งแต่ ${ELEC_RULE.angry} ขึ้นไป ถ้าได้ไม่ถึง 251 ที่นั่งและหาพรรคร่วมไม่ครบ จะแพ้การเลือกตั้ง`; L.push({k:'warn',i:'😠',h:'พรรคที่จะไม่ร่วมรัฐบาล',d,tx:d,w}); } return L; }; })(ovForecastRows);
+ovForecastRows=(function(prev){ return function(...a){ const L=prev(...a)||[], y=G.year%4; if(!reElec()||G.year>=TOTAL_YEARS||(y!==3&&y!==0)) return L; const w=y===3?'ปีหน้า':'ปลายปีนี้', n=elecRecNote(), no=elecNoList(), [lo,hi]=seatRange(), sd=`ราว ${lo}–${hi} ที่นั่ง ต้องได้ 251 ยังไม่รวมนโยบายหาเสียงและกลยุทธ์ที่จะเลือก`;
+  L.push({k:lo<251?'warn':'',i:'🪑',h:'ถ้าเลือกตั้งวันนี้',d:sd,tx:`ถ้าเลือกตั้งวันนี้ ได้${sd}`,w});
+  if(n) L.push(elecRec()<0?{k:'warn',i:'📉',h:'ผลงานจะฉุดคะแนนเลือกตั้ง',d:n,tx:n,w}:{k:'',i:'📈',h:'ผลงานช่วยคะแนนเลือกตั้ง',d:n,tx:n,w}); if(no.length){ const d=`${no.map(id=>`${PT[id].icon} ${PT[id].name}`).join(' ')} ไม่พอใจท่านตั้งแต่ ${ELEC_RULE.angry} ขึ้นไป ถ้าได้ไม่ถึง 251 ที่นั่งและหาพรรคร่วมไม่ครบ จะแพ้การเลือกตั้ง`; L.push({k:'warn',i:'😠',h:'พรรคที่จะไม่ร่วมรัฐบาล',d,tx:d,w}); } return L; }; })(ovForecastRows);
 termEndNote=(function(prev){ return function(...a){ const t=prev(...a), n=elecRecNote(); return n?`${t} · ${n}`:t; }; })(termEndNote);
 /* หน้าจบบอกเหตุผลจริงของการแพ้ครั้งนั้น */
 flowBefore('renderEnd','elecOutWhy',function(){ const C=COLLAPSE.lost; if(!C.d0){ C.d0=C.d; C.t0=C.t; } const o=G&&G.over==='lost'&&G.elecOut; C.t=o&&o.why==='alone'?'แพ้การเลือกตั้ง: หาพรรคร่วมไม่ครบ':C.t0; C.d=o?`คืนวันเลือกตั้ง ${reElecWhy()} ท่านแถลงยอมรับผลอย่างสงบ ประชาธิปไตยเดินต่อ แต่ประเทศในแบบของท่านต้องหยุดไว้แค่นี้`:C.d0; });
 /* เลขาฯ ทักสองปีสุดท้ายเมื่อผลงานฉุดคะแนนมากพอจะเสี่ยงแพ้ */
 flowAfter('yearRecs','elecRec',function(r){ const y=G.year%4; if(r&&reElec()&&G.year<TOTAL_YEARS&&(y===3||y===0)&&elecRec()<=-5) r.push({tab:'sum',i:'🗳️',pr:92,t:`เลือกตั้ง${y===3?'ปีหน้า':'ปลายปีนี้'}เสี่ยงแพ้: ${elecRecNote()}`}); });
+
+/* ================= b264 · เลือกตั้งซ้ำตามผลงาน ไม่ใช้การสุ่ม =================
+   คะแนนเขต มาจากคะแนนพรรคในภาค (ผลงาน ความนิยม ฐานเสียง จำนวนสมัย) ปรับด้วยฐานเดิมของเขตที่คงที่ · ข้อมูลเดิมได้ผลเดิมเสมอ
+   โพลบอกเป็นช่วงกว้าง 20 ที่นั่ง ค่าจริงอยู่ในช่วงเสมอ ตำแหน่งในช่วงเปลี่ยนตามปี ไม่สุ่มใหม่ทุกครั้งที่ดู */
+function rangeOf(v,w,key,max){ const lo=Math.max(0,Math.min(max-w,v-(hsh(distSeed()+'|'+G.year+'|'+key)%(w+1)))); return [lo,lo+w]; }
+function seatRange(){ return rangeOf(electionSeats(0,true).tot.gov,20,'all',500); }
+function seatShow(v){ if(!reElec()) return v; const [a,b]=seatRange(); return '~'+Math.round((a+b)/2); }
+function regRange(id,v,n){ if(!reElec()) return String(v); const [a,b]=rangeOf(v,Math.max(2,Math.round(n*.08)),id,n); return a+'–'+b; }
+/* กลยุทธ์ที่เคยลุ้นผล: รู้ผลล่วงหน้าจากนิติธรรมและระบบป้องกัน ทำไม่ได้ก็บอกเหตุผล ไม่มีการทอย */
+const ELEC_LAW=50;
+flowAfter('electionEvent','elecFixed',function(e){ if(!e||!e.c||!reElec()) return; const no=[]; e.c=e.c.filter(c=>{ if(c.elec===undefined||c.p===undefined) return true; const net=/ระบบเลือกตั้งดิจิทัล/.test(c.t), ok=G.s.law<ELEC_LAW&&!(net&&G.evShield); if(ok){ delete c.p; delete c.ff; c.t+=` (นิติธรรม ${Math.round(G.s.law)} ต่ำกว่า ${ELEC_LAW} ไม่มีใครเอาผิดได้)`; return true; } no.push(net?'แทรกแซงระบบเลือกตั้ง':'ปล่อยไอโอ'); return false; });
+  if(no.length){ const s=`${no.join('และ')}ไม่ได้ เพราะ${G.s.law>=ELEC_LAW?`นิติธรรม ${Math.round(G.s.law)} กกต. จับได้แน่นอน`:'ระบบป้องกันเปิดอยู่'}`; e.d=/โพลล่าสุด:/.test(e.d)?e.d.replace('โพลล่าสุด:',`· ${s} โพลล่าสุด:`):`${e.d} · ${s}`; } });
+/* ไปคูหาช่วงไหน: เลือกตั้งซ้ำใช้ค่ากลางของแต่ละช่วงเวลา */
+VOTEDAY.forEach((v,i)=>{ const f=v.b; v.b=()=>reElec()?[1.3,0,-.9][i]:f(); });

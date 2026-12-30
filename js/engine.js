@@ -91,7 +91,7 @@ function applyRegion(reg){
 }
 function regionShares(r, bonus){
   const sh={};
-  sh.gov = Math.max(3, Math.min(85, 9 + G.s.pop*0.4 + (G.s.stab-50)*0.05 + G.rp[r]*0.7 + (bonus||0)));
+  sh.gov = Math.max(3, Math.min(85, 9 + G.s.pop*elecPopW() + (G.s.stab-50)*0.05 + G.rp[r]*0.7 + (bonus||0)));
   const w={}; let tw=0;
   OPP.forEach(id=>{ w[id]=Math.max(1, (PT[id].base + G.pty[id].m) * REGSTR[id][r]); tw+=w[id]; });
   OPP.forEach(id=>{ sh[id]=(100-sh.gov)*w[id]/tw; });
@@ -147,7 +147,7 @@ function attackEvent(pid){
 }
 function seededRng(seed){ let x=seed%2147483647; if(x<=0) x+=2147483646; return ()=>((x=x*16807%2147483647)-1)/2147483646; }
 function electionSeats(bonus, deterministic){
-  const rng = deterministic ? seededRng(G.year*7919+31) : Math.random;
+  const rng = reElec() ? seededRng(distSeed()) : deterministic ? seededRng(G.year*7919+31) : Math.random; /* b264 · เลือกตั้งซ้ำใช้ฐานเดิมของเขตที่คงที่ตลอดรัฐบาลนี้ */
   const ids=['gov',...OPP];
   const vote=Object.fromEntries(ids.map(k=>[k,0])), dist=Object.fromEntries(ids.map(k=>[k,0])), byReg={};
   REGIONS.forEach(R=>{
@@ -1624,7 +1624,7 @@ function runWorldRivals(){
 }
 /* ===================== ผลเลือกตั้งมาจากอะไร ===================== */
 function elecParts(ch, evb){ const tot=REGIONS.reduce((a,R)=>a+R.seats,0), rpAvg=REGIONS.reduce((a,R)=>a+G.rp[R.id]*R.seats,0)/tot;
-  return [['คะแนนฐานของพรรค',9],['ความนิยม ❤️ '+G.s.pop+' × 0.4',G.s.pop*.4],['เสถียรภาพ',(G.s.stab-50)*.05],['ฐานเสียงภูมิภาคเฉลี่ย',rpAvg*.7],['นโยบายหาเสียงที่ประกาศ',G.campBonus],['ผลงานตามสัญญาสมัยก่อน',G.revBonus],['กลยุทธ์เลือกตั้งที่เลือก',ch.elec||0],['เลือกตั้งออนไลน์',evb||0]].map(([n,v])=>[n,Math.round(v*10)/10]); }
+  return [['คะแนนฐานของพรรค',9],['ความนิยม ❤️ '+G.s.pop+' × '+elecPopW(),G.s.pop*elecPopW()],['เสถียรภาพ',(G.s.stab-50)*.05],['ฐานเสียงภูมิภาคเฉลี่ย',rpAvg*.7],['นโยบายหาเสียงที่ประกาศ',G.campBonus],['ผลงานตามสัญญาสมัยก่อน',G.revBonus],['กลยุทธ์เลือกตั้งที่เลือก',ch.elec||0],['เลือกตั้งออนไลน์',evb||0]].map(([n,v])=>[n,Math.round(v*10)/10]); }
 function elecTier(n){ return n>=320?['🏆 ชนะถล่มทลาย','ได้ 320 ที่นั่งขึ้นไป']:n>=251?['✅ ชนะเด็ดขาด','251–319 ตั้งรัฐบาลพรรคเดียวได้']:n>=180?['🤝 ได้เสียงพอสมควร','180–250 ต้องหาพรรคร่วม']:['📉 ได้เสียงน้อย','ต่ำกว่า 180 ตั้งรัฐบาลยาก']; }
 /* ===================== ชื่อ-นามสกุลนายกฯ ===================== */
 function validName(v){ return !nameErr(v); }
@@ -4194,7 +4194,7 @@ function costLine(c, ev){
 
 function elecWhy(es){ if(!es.parts) return ''; const tot=es.parts.reduce((a,p)=>a+p[1],0), T=elecTier(es.tot.gov);
   return `<div class="elwhy"><div class="dlabel">🧮 ที่มาของคะแนนเสียงพรรค</div>${es.parts.filter(p=>p[1]).map(p=>`<div class="ewr"><span>${p[0]}</span><b class="${p[1]>=0?'okq':'noq'}">${p[1]>0?'+':''}${p[1]}</b></div>`).join('')}<div class="ewr tot"><span>รวม (สัดส่วนเสียงเฉลี่ยในแต่ละเขต %)</span><b>${Math.round(tot*10)/10}</b></div>
-   <p class="sechint">คะแนนนี้ใช้คำนวณทั้ง ส.ส.เขต (สุ่มตามความนิยมในแต่ละเขต และพรรคที่มีบ้านใหญ่ได้เปรียบ) และบัญชีรายชื่อ · ผลครั้งนี้: <b>${T[0]}</b> (${T[1]}) · เกณฑ์: 320+ ถล่มทลาย · 251+ ชนะเด็ดขาด · 180–250 ต้องหาพรรคร่วม · ต่ำกว่า 180 เสียงน้อย</p></div>`; }
+   <p class="sechint">คะแนนนี้ใช้คำนวณทั้ง ส.ส.เขต (${reElec()||(G.elecOut!=null)||G.coalCut===ELEC_RULE.angry?'ปรับด้วยฐานเดิมของแต่ละเขต':'สุ่มตามความนิยมในแต่ละเขต'} และพรรคที่มีบ้านใหญ่ได้เปรียบ) และบัญชีรายชื่อ · ผลครั้งนี้: <b>${T[0]}</b> (${T[1]}) · เกณฑ์: 320+ ถล่มทลาย · 251+ ชนะเด็ดขาด · 180–250 ต้องหาพรรคร่วม · ต่ำกว่า 180 เสียงน้อย</p></div>`; }
 function electionTable(es){
   const ids=['gov',...OPP].sort((a,b)=>es.tot[b]-es.tot[a]);
   return `${elecWhy(es)}<div class="eltable"><div class="dlabel">ผลการเลือกตั้ง (ต้องได้ 251 เสียง)</div>${parlBar()}
