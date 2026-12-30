@@ -4975,14 +4975,9 @@ function descParty(){ const n=ptyClean(ptySel.n)||'ฟ้าใหม่'; retur
 /* ---- b173 · คำอธิบายใต้ตัวเลือกหน้าแรก: ฟังก์ชันสร้าง HTML กลาง (ใช้ทั้งแสดงจริงและวัดความสูงสูงสุด) ---- */
 function descHome(k){ const R=REGIONS.find(x=>x.id===k)||REGIONS[0]; return `<p>ต้องทำนโยบาย โครงการ หรือเมกะโปรเจกต์ลงภาคนี้ให้สำเร็จอย่างน้อย 1 อย่างภายในปีที่ ${HOMEOK} มิฉะนั้นเลือกตั้งสมัยที่ 4 ฐานเสียงภาคนี้ −${rpD(HOMEPEN)}</p><div class="deltas"><span class="d">${R.icon} ฐานเสียง${R.n} +17</span></div>`; }
 function descGender(k){ return `<div class="deltas">${genderChips(k).map(t=>`<span class="d">${t}</span>`).join('')}</div>`; }
-function descSec(k,nm){ const D=SECG[k]; nm=nm||D.def; return `<div class="u-my4 pmbubble">${D.i} "สวัสดี${D.k}ท่าน ${nm}เป็นเลขาฯ ส่วนตัวของท่านนะ${D.kq} เรื่องลับๆ ส่วนตัว ${nm}ดูแลให้เอง${D.k} 🤫"</div>`; }
+function descSec(k,nm){ const D=SECG[k]; nm=nm||D.def; return `<div class="pmbubble">${D.i} "สวัสดี${D.k}ท่าน ${nm}เป็นเลขาฯ ส่วนตัวของท่านนะ${D.kq} เรื่องลับๆ ส่วนตัว ${nm}ดูแลให้เอง${D.k} 🤫"</div>`; }
 function descIdeo(k){ const D=IDEO[k]; const fit=D.like.length?[`✅ สอดคล้อง: ${D.like.map(x=>TAGS[x]).join(' · ')}`,`⚠️ ขัดหลักการ: ${D.dis.map(x=>TAGS[x]).join(' · ')}`]:[]; return `<div class="deltas">${[...D.tags,...fit].map(t=>`<span class="d">${t}</span>`).join('')}</div>`; }
 function descJob(k){ const J=JOBS[k]; const [jd,...jx]=String(J.d).split(' · '); const perk=jx.map(x=>x.replace(/^⭐\s*มีตัวเลือกพิเศษในวาระด้าน/,'⭐ ตัวเลือกพิเศษ: ')); if(/ระดมทุนม็อบ/.test(jd)) perk.push('📣 ระดมทุนม็อบจากเอกชนได้'); return `<div class="deltas"><span class="d">👛 เงินตั้งต้น ${J.w} ล้านบาท</span>${perk.map(x=>`<span class="d">${x}</span>`).join('')}${whoChips(Object.entries(J.grp).map(([g,v])=>[GR[g].icon,GCH_GRP[g]||GR[g].name,-v])).map(t=>`<span class="d">${t}</span>`).join('')}</div>`; }
-/* จองความสูงของช่องคำอธิบาย = ตัวเลือกที่ยาวที่สุดของขั้นนั้น · หน้าจะไม่ยืด-หดเมื่อเปลี่ยนตัวเลือก และไม่เผื่อเกินกว่าที่จำเป็น */
-function startStable(){ const sh=$app&&$app.querySelector('.startsheet'); if(!sh) return; const sn=(document.getElementById('secname')||{}).value;
-  const L=[['gdesc',Object.keys(GENDERS),descGender],['sdesc',Object.keys(SECG),k=>descSec(k,(sn||'').trim())],['idesc',Object.keys(IDEO),descIdeo],['jobdesc',Object.keys(JOBS),descJob]];
-  L.forEach(([id,keys,fn])=>{ const el=document.getElementById(id); if(!el||!el.offsetWidth) return; const m=document.createElement('div'); m.className=el.className+' stmeasure'; m.setAttribute('aria-hidden','true'); el.after(m); let mx=0;
-    keys.forEach(k=>{ try{ m.innerHTML=fn(k); mx=Math.max(mx,m.offsetHeight); }catch(e){} }); m.remove(); if(mx) el.style.minHeight=mx+'px'; }); }
 function startLinks(sh){ if(sh.querySelector('.stlinks')) return; const row=document.createElement('nav'); row.className='stlinks'; row.setAttribute('aria-label','ข้อมูลและหมายเหตุ');
   row.innerHTML=`<button class="stlink" data-stl="rules" aria-label="กติกาแบบละเอียด"><span aria-hidden="true">📖</span>กติกา</button><button class="stlink" data-stl="intro" aria-label="ดูบทนำอีกครั้ง"><span aria-hidden="true">🎬</span>ดูบทนำ</button><button class="stlink" data-stl="discl" aria-label="หมายเหตุและข้อจำกัด"><span aria-hidden="true">📄</span>หมายเหตุ</button><button class="stlink" data-stl="move" aria-label="ย้ายบันทึกไปหรือมาจากเครื่องอื่น"><span aria-hidden="true">📲</span>ย้ายบันทึก</button>`;
   const at=sh.querySelector('.savenote')||sh.querySelector('#startBtn'); at.after(row);
@@ -4995,7 +4990,7 @@ function startTidy(){ const sh=$app&&$app.querySelector(':scope > .sheet'); if(!
     if(head){ sec=document.createElement('section'); sec.className='stsec'; c.before(sec); sec.appendChild(c); return; }
     if(c.id==='startBtn'||c.id==='cloudBox'||c.matches('.savenote,.discllink,.errlink,.title,.startgoal,.rulesbox')){ sec=null; return; }
     if(sec) sec.appendChild(c); });
-  startLinks(sh); setTimeout(()=>{ try{ startStable(); }catch(e){} },0); }
+  startLinks(sh); }
 
 /* b180 · ประชาพิจารณ์มีความหมาย: บอกชัดว่าตัวเลือกที่แตะอยู่จะลดผลเสียอะไรได้เท่าไร · ถ้าไม่มีผลเสียให้ลด ปุ่มปิดไว้ (#21) */
 /* b232 · จำความตั้งใจของผู้เล่น (_want): เปลี่ยนไปการ์ดที่ไม่มีผลเสียให้ลด จะพักเครื่องหมายไว้ พอกลับมาการ์ดที่ช่วยได้จะติ๊กคืนให้เอง · นับผลเสียตอนพลาด (ff) ด้วย เพราะ applyHearing ลดจากผลจริง */
