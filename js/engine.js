@@ -4301,8 +4301,8 @@ function voteTally(v){ const row=(i,n,x,c)=>`<div class="vtrow ${c}"><span>${i} 
 function stickVar(){ try{ document.documentElement.style.setProperty('--stickoff',stickyOff()+'px'); }catch(e){} }
 function pjVerb(P){ return PJVERB[P&&P.id]||'เริ่มก่อสร้าง'; }
 
-/* ---- ประมูล: กล่องยื่นประมูลใช้สีพื้นเดียวกับหน้า · ปุ่มรองโปร่งใส ---- */
-function bidTidy(){ try{ const sh=$app.querySelector('.plansheet'), bs=sh&&sh.querySelector('.bidsum'); if(bs){ const bg=getComputedStyle(sh).backgroundColor; bs.style.setProperty('background',bg&&bg!=='rgba(0, 0, 0, 0)'?bg:'#fbf7ee','important'); const x=bs.querySelector('#hpx'); if(x) x.classList.add('ghost'); }
+/* ---- ประมูล: ปุ่มรองในหน้าต่างชวนประมูล ---- */
+function bidTidy(){ try{
   const o=document.querySelector('.bidmodal'); if(o) o.querySelectorAll('.row .btn:not(.red)').forEach(b=>b.classList.add('ghost')); }catch(e){} }
 function dsThemeOfClass(el){ if(!el||!el.classList) return null; for(const t of DS_THEMES) if(t!=='office'&&(DS_THEME_MAP[t]||[]).some(c=>el.classList.contains(c))) return t; return null; }
 function dsThemeOfEvent(ev){ if(!ev) return 'office'; const c=(ev.cat||'')+' '+(ev.yr||'');

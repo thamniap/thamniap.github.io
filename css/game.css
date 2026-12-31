@@ -458,11 +458,11 @@ details.hlopen{border-left:4px solid var(--sec2);padding-left:6px}
 .plgrid{display:grid;gap:8px;margin:8px 0 90px}.plcard{text-align:left;background:#fff;border:2px solid #e3e8ef;border-radius:var(--r-xl);padding:10px 12px;font:inherit;cursor:pointer}.plcard.on{border-color:#2f6b5a;background:#effaf3}.plh{display:flex;justify-content:space-between;align-items:center}.plck{background:#2f6b5a;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;font-weight:700}
 .plbar{position:relative;height:10px;background:#eceff3;border-radius:var(--r-sm);margin:8px 0 4px;overflow:visible}.plbar i{display:block;height:100%;border-radius:var(--r-sm);background:linear-gradient(90deg,#c9a24a,#6fae6a)}.plbar em{position:absolute;top:-3px;width:2px;height:16px;background:#1f3b63}.plbar.sm{height:8px;margin:0}
 .plv{display:flex;justify-content:space-between;font-size:var(--fs-xs)}.plcard small{display:block;color:#666;font-size:var(--fs-2xs);margin-top:4px}
-.plfoot{position:sticky;bottom:0;background:#fffdf8;padding:var(--sp-2) var(--sp-3);border-top:1px solid #eadfc8}.plchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.plchips span{background:#e6f0ea;border-radius:20px;padding:2px 8px;font-size:var(--fs-xs)}
+.plchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.plchips span{background:#e6f0ea;border-radius:20px;padding:2px 8px;font-size:var(--fs-xs)}
 .plrow{display:grid;grid-template-columns:96px 1fr 44px;gap:6px;align-items:center;font-size:var(--fs-xs);margin:5px 0}.plrow small{grid-column:2/4;color:var(--c-muted);font-size:var(--fs-2xs);margin-top:-4px}.plrow.ok b{color:var(--c-success)}
 .planpanel{background:#eef4fb;border:1px solid #b9cfe8;border-radius:14px;padding:10px 12px;margin:8px 0 12px}.plph{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.plyears{display:flex;gap:4px;margin-bottom:6px}.plyears span{flex:1;text-align:center;font-size:var(--fs-2xs);padding:2px;border-radius:var(--r-sm);background:#dde6f0}.plyears .past{background:#b9cfe8}.plyears .now{background:#1f3b63;color:#fff}
 .hostkpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}.hostkpi div{background:#f4f7fb;border-radius:var(--r-xl);padding:10px;text-align:center}.hostkpi b{font-size:var(--fs-5xl);display:block;color:#1f3b63}.hostkpi small{color:#666;font-size:var(--fs-2xs);line-height:1.3}
-.bidsum{position:sticky;bottom:0;background:#fffdf8;border-top:2px solid #eadfc8;padding:8px 0 4px;margin-top:10px}
+
 .hostban{display:block;width:100%;text-align:left;font:inherit;border:2px solid #c9a24a;background:linear-gradient(135deg,#fff8e1,#fdf0d0);border-radius:14px;padding:10px 12px;margin:10px 0;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}.hostban.bad{border-color:var(--c-danger);background:linear-gradient(135deg,#fdecea,#fbe0dc)}.hostban.ok{border-color:#6fae6a;background:linear-gradient(135deg,#eef7ec,#e2eedb)}
 .hbh{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.hbh small{font-size:var(--fs-2xs);color:#555}.hbbar{position:relative;height:18px;background:#e8e2d4;border-radius:9px;margin:6px 0 4px;overflow:hidden}.hbbar i{display:block;height:100%;background:linear-gradient(90deg,#c9a24a,#6fae6a);border-radius:9px}.hbbar span{position:absolute;inset:0;text-align:center;font-size:var(--fs-2xs);font-weight:700;line-height:18px;color:#222}.hostban>small{font-size:var(--fs-xs);color:#444}
 .bidhist{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.bidhist span{font-size:var(--fs-2xs);padding:2px 8px;border-radius:20px;background:#eee}.bidhist .w{background:#e3f1e0;color:var(--c-success)}.bidhist .l{background:var(--c-danger-bg);color:var(--c-danger)}.bidhist .q{background:#fff4d6;color:#8a6d00}
@@ -944,8 +944,8 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
 .overlay .sheet .row:has(> [data-carskip]),.overlay .sheet>.row.stickrow{position:sticky;bottom:0;z-index:6;background:var(--c-surface-soft);padding:10px 0 8px;margin-bottom:-4px;box-shadow:0 -10px 14px -10px rgba(0,0,0,.35)}
 /* ประมูลเจ้าภาพ: แถบสรุปท้ายจอกระชับ */
 
-.plansheet .bidsum .bidpct{display:inline-block;font-size:var(--fs-base);margin:0 8px 6px 0!important;padding:4px 10px}
-.plansheet .bidsum .sechint{display:inline;font-size:var(--fs-xs)}
+
+
 
 /* b180: ช่องไฟตัวเลือกเท่ากันทุกขั้น ใช้ gap ของ .ptable อย่างเดียว ไม่บวก margin ซ้ำ (#5/#52) */.plansheet .ptable .opt+.opt,.plansheet .opt+.opt{margin-top:0}
 
@@ -1105,9 +1105,9 @@ u.ngolink{text-decoration:underline dotted;text-underline-offset:3px;cursor:help
 /* ป๊อปอัปสอนเล่นลอดใต้แถบบน/แถบหมวด */
 .coachpop.fx{z-index:46!important}
 /* ประมูล: ช่องไฟ */
-.plansheet .bidsum{padding:var(--sp-2) var(--sp-3) var(--sp-2)!important;box-shadow:0 -10px 14px -10px rgba(0,0,0,.3);margin-top:16px!important;padding-top:10px}
+
 .plansheet button.btn{margin-top:10px}
-.plansheet .bidsum .row{margin-top:8px}
+
 .bidexp{background:#eef7ec;border:1px solid #bfdcc0;border-radius:var(--r-md);padding:5px 9px;font-size:var(--fs-xs);color:var(--c-success-strong);margin-bottom:6px}
 /* หัวข้อกลุ่มในแท็บ: ใช้ฟอนต์หัวข้อ ใหญ่กว่ารายการ */
 .tabdiv{font-family:var(--serif,inherit);font-size:var(--fs-lg);letter-spacing:0}
@@ -1442,7 +1442,7 @@ ul.rules li.rcat{list-style:none;margin:14px 0 6px}ul.rules li.rcat:first-child{
 .tbov .tbit small{margin-top:3px}
 .rpnote{grid-column:1/-1;font-size:var(--fs-xs);color:#5d4c38;background:#efe6d2;border-radius:var(--r-md);padding:6px 10px;margin:0 0 4px}
 .mcard.rpcard{background:#fbf6ec;border-style:dashed}.rpst2{font-weight:700}
-.bidmodal .row .btn.ghost,.plansheet .bidsum .btn.ghost{background:transparent!important;color:var(--c-text);border:1.5px solid #8a7a62!important}
+.bidmodal .row .btn.ghost{background:transparent!important;color:var(--c-text);border:1.5px solid #8a7a62!important}
 /* =====================================================================
    DESIGN SYSTEM v1 — ทำเนียบ  (ดู docs/DESIGN_SYSTEM.md)
    ชั้นนี้อยู่ท้ายสุดของ CSS: tokens กลาง → ธีมระบบ → คอมโพเนนต์กลาง
@@ -1706,10 +1706,10 @@ body:has(.saband) .coachpop{display:none}
 .lvb[data-loan],.lvrow .lvb[data-nosal],button[data-nosal]{justify-content:flex-start;align-items:flex-start;text-align:left}
 :is(.lvrow,.row):has(>[data-loan],>[data-nosal]){align-items:flex-start}
 /* b114: แถบสรุปติดล่างเหนือปุ่มยืนยัน — มีระยะในทั้งซ้ายขวา ไม่ชิดขอบ */
-.overlay .cabsum,.overlay .bidsum,.cabsum,.bidsum{padding-left:var(--sp-3);padding-right:var(--sp-3);border-radius:var(--r-lg) var(--r-lg) 0 0}
-.cabsum>div:first-child,.bidsum>div:first-child{margin-bottom:var(--sp-2);line-height:1.5}
+.overlay .cabsum,.cabsum{padding-left:var(--sp-3);padding-right:var(--sp-3);border-radius:var(--r-lg) var(--r-lg) 0 0}
+.cabsum>div:first-child{margin-bottom:var(--sp-2);line-height:1.5}
 body:has(.overlay) .sadock,body:not(:has(#ytabs)) .sadock{display:none}
-.overlay .cabsum,.overlay .bidsum,#app .cabsum,#app .bidsum{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.overlay .cabsum,#app .cabsum{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .sa-pulse{outline:3px solid var(--c-warning);outline-offset:3px;animation:flowpulse .8s ease-in-out 2}
 @media (prefers-reduced-motion:reduce){.sa-pulse{animation:none}}
 .bidnote{margin-top:var(--sp-2)}
@@ -2540,7 +2540,7 @@ body:has(#senq) #toastbox{top:calc(var(--sat) + 14px + var(--senqh,0px))}
 .pcrow:has(.pcbar.low)>span:first-child em{color:#ff8a7d}
 /* กรอบรอบปุ่มยืนยัน: การ์ดลอย มุมมนเท่ากันทั้ง 4 มุม ทุกความกว้าง */
 .confirmbar.confirmbar{bottom:calc(var(--sp-2) + env(safe-area-inset-bottom,0px));width:min(720px,calc(100% - var(--sp-4)));padding-bottom:var(--sp-3);border:1.5px solid var(--c-border);border-radius:var(--r-xl);box-shadow:0 6px 24px rgba(0,0,0,.28)}
-.overlay :is(.cabsum,.bidsum),.cabsum,.bidsum{border-radius:var(--r-xl)}
+.overlay :is(.cabsum),.cabsum{border-radius:var(--r-xl)}
 /* ชิปสถานะบนหัวข้อวาระ: เครียด/ป่วย รูปเดียวกับวาระแทรก สีตามความหมาย */
 .inswhy.strchipw{color:var(--c-danger);background:var(--c-danger-bg);border-color:var(--c-danger-border)}
 .sheet>.inswhy{margin-right:var(--sp-1)}
@@ -2823,8 +2823,8 @@ body:has(#app>.opphud){background:radial-gradient(ellipse at top,var(--hb-bg) 0%
 
 /* ================= b250 · ความรู้สึกแบบแอป: ปุ่มมีน้ำหนัก การ์ดทยอยลง ผลลัพธ์เด้ง สภามีจังหวะ (เล่นครั้งเดียว ปิดเมื่อผู้ใช้ลดการเคลื่อนไหว) ================= */
 /* b270–b271 · กฎเดียว: ทุกปุ่มในแถบตัดสินใจล่างจอหรือท้ายหน้าต่างนูนเท่ากัน ทั้งหลัก รอง และที่ยังกดไม่ได้ ต่างกันที่สี · ปุ่มนอกแถบแบน */
-:is(.btn.cta,:is(.confirmbar,.campfoot,.popfoot,.inact,.bidsum,.cabsum,.plfoot,.bdguest .row) .btn).btn{box-shadow:inset 0 -4px 0 rgba(0,0,0,.24),0 3px 8px rgba(0,0,0,.2)}
-:is(.btn.cta,:is(.confirmbar,.campfoot,.popfoot,.inact,.bidsum,.cabsum,.plfoot,.bdguest .row) .btn):not(:disabled):active{box-shadow:inset 0 2px 0 rgba(0,0,0,.24)}
+:is(.btn.cta,:is(.confirmbar,.campfoot,.popfoot,.inact,.cabsum,.bdguest .row) .btn).btn{box-shadow:inset 0 -4px 0 rgba(0,0,0,.24),0 3px 8px rgba(0,0,0,.2)}
+:is(.btn.cta,:is(.confirmbar,.campfoot,.popfoot,.inact,.cabsum,.bdguest .row) .btn):not(:disabled):active{box-shadow:inset 0 2px 0 rgba(0,0,0,.24)}
 .gburst{position:fixed;z-index:96;pointer-events:none;width:0;height:0}.gburst i{position:absolute;width:8px;height:8px;border-radius:2px;background:#f2a33a;opacity:0}
 .gburst i:nth-child(3n+1){background:#2e7d32}.gburst i:nth-child(3n+2){background:#ffd97a;border-radius:50%}
 @media (prefers-reduced-motion:no-preference){
@@ -3057,12 +3057,12 @@ html{background-color:var(--hb-bg)}
  #app>.sheet.sheet.sheet.sheet:not(.urgentmode,.coalmode){border:0}
  :where(#app)>.sheet::after{content:'';display:block;height:60px}
  /* แถบสรุปท้ายหน้าแนบขอบจอเต็มความกว้าง */
- #app>.sheet.sheet.sheet.sheet:has(>:is(.bidsum,.cabsum,.plfoot)){padding-bottom:0}#app>.sheet:has(>:is(.bidsum,.cabsum,.plfoot))::after{display:none}
- #app>.sheet>:is(.bidsum,.cabsum,.plfoot){margin-left:-20px;margin-right:-20px;border-radius:0;border-left:0;border-right:0}#app>.sheet.sheet>:is(.bidsum,.cabsum,.plfoot){padding:var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom,0px))!important}
+ #app>.sheet.sheet.sheet.sheet:has(>:is(.cabsum)){padding-bottom:0}#app>.sheet:has(>:is(.cabsum))::after{display:none}
+ #app>.sheet>:is(.cabsum){margin-left:-20px;margin-right:-20px;border-radius:0;border-left:0;border-right:0}#app>.sheet.sheet>:is(.cabsum){padding:var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom,0px))!important}
  #app>.sheet .csrch{max-width:none;margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}
  #app:not(:has(>.hud))>.sheet{padding-top:calc(var(--sp-5) + var(--sat))}
 }
-@media (max-width:480px){#app>.sheet>:is(.bidsum,.cabsum,.plfoot){margin-left:-15px;margin-right:-15px}#app>.sheet .csrch{margin-left:-15px;margin-right:-15px;padding-left:15px;padding-right:15px}}
+@media (max-width:480px){#app>.sheet>:is(.cabsum){margin-left:-15px;margin-right:-15px}#app>.sheet .csrch{margin-left:-15px;margin-right:-15px;padding-left:15px;padding-right:15px}}
 
 /* ================= b256 · ตอนจบสองแผ่น: แฟ้มปิดรัฐบาล → บันทึกประวัติศาสตร์ ================= */
 .endart{position:relative;height:240px;margin:0 0 var(--sp-4);border-radius:var(--r-lg);overflow:hidden;background:linear-gradient(#4a4356,#e07a5f 60%,#ffd27a)}
@@ -3338,3 +3338,6 @@ html.fitpage{overflow-y:hidden}html.fitpage body,.fitov{touch-action:pan-x pinch
 #app>.sheet.qlive::after{display:none}#app .qtray .ch.slim:not(.picked):has(>.asmt:not(:empty,.nil))>.chhead::after{content:'▾';align-self:center;color:var(--c-muted)}#app .qtray .ch>.chhead{align-items:center}
 #app .oppsheet>.opphead.opphead{text-align:left}#app .oppsheet>.opphead.opphead :is(h2,small,p){text-align:left}
 @media (min-width:1100px){#app .opside>.secdock.secdock{position:static}}
+/* b272 · แถบล่างที่มีตัวเลขสรุปเหนือปุ่ม (ยื่นประมูล เปิดงานระดับโลก แผนพัฒนา): แถบเดียวกับทุกหน้า ตัวเลขอยู่ในแถวเหนือปุ่ม */
+#app .sumbar{display:block}#app .sumbar>.sechint{color:#f3ebdc;margin:0 0 var(--sp-2)}#app .sumbar>.bidpct{display:inline-block;margin:0 var(--sp-2) var(--sp-2) 0;padding:var(--sp-1) var(--sp-3);font-size:var(--fs-base)}#app .sumbar>.bidpct+.sechint{display:inline}#app .sumbar>.cbrow{margin-top:var(--sp-1)}#app .sumbar>.plchips{margin-bottom:var(--sp-2)}#app .sumbar>.plchips small{color:#f3ebdc}#app .sumbar>.plchips span{color:#1d3a2a}
+#app .sumbar .bidexp{color:#f3ebdc}

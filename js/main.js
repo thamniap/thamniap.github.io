@@ -1165,7 +1165,7 @@ function renderPlan(next){ G.plan=G.plan||{areas:[]}; const S=SEC(), sel=G.plan.
    <div class="plreward">🏆 สำเร็จ: ความนิยม +18 ลงจากตำแหน่งแบบตำนาน และขึ้นทำเนียบเทียบนายกฯ ที่ฝากผลงานโดดเด่น</div>
    <p class="sechint">💡 เลขาฯ แนะนำ: เลือกเรื่องที่ใกล้ ${PLAN_T} 2–3 เรื่อง แล้วเพิ่มอีก 1 เรื่องที่สำคัญต่ออนาคต · เส้นขีดบนแถบคือเป้า ${PLAN_T}</p>
    <div class="plgrid">${Object.entries(PLANA).sort((a,b)=>b[1].v()-a[1].v()).map(([k,A])=>card(k,A)).join('')}</div>
-   <div class="plfoot"><div class="plchips">${sel.length?sel.map(k=>`<span>${PLANA[k].i} ${PLANSHORT[k]}</span>`).join(''):'<small>ยังไม่ได้เลือก</small>'}</div>
+   <div class="confirmbar ready sumbar"><div class="plchips">${sel.length?sel.map(k=>`<span>${PLANA[k].i} ${PLANSHORT[k]}</span>`).join(''):'<small>ยังไม่ได้เลือก</small>'}</div>
    <button class="u-w100 btn red" id="plgo" ${sel.length===4?'':'disabled'}>${sel.length===4?'📘 ประกาศใช้แผนพัฒนาฯ':`เลือกอีก ${4-sel.length} เรื่องก่อน`}</button></div></div>`;
   window.scrollTo(0,0);
   $app.querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>{ const k=b.dataset.pa, i=sel.indexOf(k); if(i>=0) sel.splice(i,1); else if(sel.length<4) sel.push(k); else { toast('เลือกได้ 4 เรื่อง แตะเรื่องที่เลือกไว้เพื่อเอาออกก่อน'); return; } const y=window.scrollY; renderPlan(next); window.scrollTo(0,y); });
@@ -1365,8 +1365,8 @@ function renderBidPlan(){ const M=MD[HP.id], B=BIDM[HP.id], R=bidDraw(HP.id).R, 
    <div class="bprog">${steps.map((s,i)=>`<i class="${i<HP.cf?'d':i===HP.cf?'c':''}"></i>`).join('')}</div>
    ${steps.map(stepHtml).join('')}
    <div class="cstep"><span>📊</span>คาดการณ์ความพร้อมเทียบคู่แข่ง</div><div><div class="bidrow me"><span>🇹🇭 ไทย (คาดการณ์)</span><div class="strbar rel"><i style="width:${K.score}%"></i></div><b>${K.score}</b></div>${R.map(r=>`<div class="bidrow"><span>${r.i} ${r.n}</span><div class="strbar rel"><i style="width:${r.sc}%"></i></div><b>${r.sc}</b></div>`).join('')}</div>
-   <div class="bidsum"><div class="bidpct ${K.pct>=.4?'ok':K.pct>=.2?'mid':'bad'}">โอกาสชนะ ${Math.round(K.pct*100)}%</div><p class="sechint">ใช้ทุน 🎖️${K.pc} (มีอยู่ ${G.pc}) · งบ 💸${K.cash}${K.cor?` · คอร์รัปชัน +${K.cor}`:''}</p>
-    <div class="u-gap8 row"><button class="u-f1 btn ghost" id="hpx">← ยกเลิก</button><button class="u-f2 btn red" id="hpgo" ${all&&G.pc>=K.pc?'':'disabled'}>${ED?`บันทึกการแก้ขั้นที่ ${HP.ed+1} ก่อน`:!all?`เลือกอีก ${steps.length-HP.cf} ขั้นก่อน`:G.pc<K.pc?lockPC(K.pc):'🗳️ ยื่นประมูล รู้ผลทันที'}</button></div></div></div>`;
+   <div class="confirmbar ready sumbar"><div class="bidpct ${K.pct>=.4?'ok':K.pct>=.2?'mid':'bad'}">โอกาสชนะ ${Math.round(K.pct*100)}%</div><p class="sechint">ใช้ทุน 🎖️${K.pc} (มี ${G.pc}) · งบ 💸${K.cash}${K.cor?` · คอร์รัปชัน +${K.cor}`:''}</p>
+    <div class="cbrow"><button class="btn ghost" id="hpx">← ยกเลิก</button><button class="btn red" id="hpgo" ${all&&G.pc>=K.pc?'':'disabled'}>${ED?`บันทึกการแก้ขั้นที่ ${HP.ed+1} ก่อน`:!all?`เลือกอีก ${steps.length-HP.cf} ขั้นก่อน`:G.pc<K.pc?lockPC(K.pc):'🗳️ ยื่นประมูล รู้ผลทันที'}</button></div></div></div>`;
   const keep=()=>{ const y=window.scrollY; renderBidPlan(); window.scrollTo(0,y); };
   $app.querySelectorAll('[data-bopt]').forEach(b=>b.onclick=()=>{ const s=steps[CI], v=b.dataset.bopt; s.set(CI===0?v:+v); keep(); });
   $app.querySelectorAll('[data-bedit]').forEach(b=>b.onclick=()=>{ HP.ed=+b.dataset.bedit; keep(); });
@@ -3238,7 +3238,7 @@ if(typeof window!=='undefined') window.addEventListener('scroll',()=>{ if(_cp&&_
 /* ---- 10) ชื่อเต็มงาน: เวิลด์เอ็กซ์โป ---- */
 (function(){ const fix=s=>typeof s==='string'?s.replace(/(^|[^ด์])เอ็กซ์โป/g,'$1เวิลด์เอ็กซ์โป').replace(/เวิลด์เวิลด์/g,'เวิลด์'):s; const walk=o=>{ if(!o||typeof o!=='object') return; for(const k in o){ const v=o[k]; if(typeof v==='string') o[k]=fix(v); else if(typeof v==='object') walk(v); } }; walk(MD.expo); if(BIDM.expo) walk(BIDM.expo); })();
 flowWrap('thaiBid','bidExp',prev=>function(id){ return Math.round(Math.max(30,Math.min(95,prev(id)+bidExp(id)))); });
-flowAfter('renderBidPlan','bidExp',function(r,...a){ try{ const x=bidExp(HP.id); const bs=$app.querySelector('.bidsum'); if(x&&bs&&!bs.querySelector('.bidexp')) bs.insertAdjacentHTML('afterbegin',`<div class="bidexp">📚 เคยยื่นประมูลงานนี้แล้วแพ้ ทีมได้บทเรียน คะแนนความพร้อม +${x}</div>`); }catch(e){} });
+flowAfter('renderBidPlan','bidExp',function(r,...a){ try{ const x=bidExp(HP.id); const bs=$app.querySelector('.plansheet .sumbar'); if(x&&bs&&!bs.querySelector('.bidexp')) bs.insertAdjacentHTML('afterbegin',`<div class="bidexp">📚 เคยยื่นประมูลงานนี้แล้วแพ้ ทีมได้บทเรียน คะแนนความพร้อม +${x}</div>`); }catch(e){} });
 
 /* ---- 14) ข้อความเลขาพาทำ ---- */
 
@@ -5724,14 +5724,14 @@ flowAfter('buildTurn','decreeOne',function(){ const E=G.turnEvents||[], D=E.filt
 /* ================= b260 · การ์ดที่เลือกต้องไม่จมใต้แถบยืนยัน =================
    ต้นเหตุ: แตะแล้วการ์ดยืดเพื่อบอกรายละเอียด และแถบล่างเพิ่งเลื่อนขึ้นมา ส่วนล่างของการ์ดจึงไปอยู่หลังแถบ · วัดหลังทั้งสองอย่างนิ่งแล้วค่อยเลื่อนเท่าที่ขาด */
 const PICKSEL='.ch.picked,.opt.sel,.opt.on,.cchip.on,.pmo.on,.topt.on,.plcard.on,.advb.on,.vcard.on,.sropt.on,.hcard.sel,.qzo.picked';
-function pickShow(c){ if(!c||!c.isConnected) return; const ov=c.closest('.overlay'), scope=ov||document, F=[...scope.querySelectorAll('.popfoot,.confirmbar.ready,.campfoot,.cabsum,.bidsum,.stickfoot')].filter(x=>!x.contains(c)&&x.offsetHeight&&(!ov?!x.closest('.overlay'):1)); if(!F.length) return;
+function pickShow(c){ if(!c||!c.isConnected) return; const ov=c.closest('.overlay'), scope=ov||document, F=[...scope.querySelectorAll('.popfoot,.confirmbar.ready,.campfoot,.cabsum,.stickfoot')].filter(x=>!x.contains(c)&&x.offsetHeight&&(!ov?!x.closest('.overlay'):1)); if(!F.length) return;
   const r=c.getBoundingClientRect(), ft=Math.min(innerHeight,...F.map(x=>x.getBoundingClientRect().top).filter(t=>t>innerHeight*.35)); let top=8; if(!ov){ const h=document.querySelector('#app .hud'); if(h) top=h.getBoundingClientRect().bottom+8; }
   let d=r.bottom+14-ft; if(d<=0) return; d=Math.min(d,r.top-top); if(d<=1) return; let s=c.parentElement; while(s&&s!==document.body&&!(s.scrollHeight>s.clientHeight+2&&/auto|scroll/.test(getComputedStyle(s).overflowY))) s=s.parentElement;
   const o={top:d,behavior:Motion.reduced()?'auto':'smooth'}; pickShow.t=Date.now(); (s&&s!==document.body?s:window).scrollBy(o); }
 if(typeof document!=='undefined') document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('.ch,.opt,.cchip,.pmo,.topt,.plcard,.advb,.vcard,.sropt,.hcard,.qzo'); if(!c) return; const cs='.ch,.opt,.cchip,.pmo,.topt,.plcard,.advb,.vcard,.sropt,.hcard,.qzo', box=()=>[...document.querySelectorAll('.overlay')].pop()||document.querySelector('#app'), ix=[...box().querySelectorAll(cs)].indexOf(c); [90,380,760].forEach(t=>setTimeout(()=>{ const n=c.isConnected?c:ix<0?null:box().querySelectorAll(cs)[ix]; /* บางหน้าต่างวาดใหม่ทั้งใบหลังแตะ จึงหาการ์ดเดิมจากลำดับ */ if(n&&n.matches(PICKSEL)) pickShow(n); },t)); },true); /* ฟังก่อนปุ่มทำงาน เพราะบางหน้าต่างวาดใหม่ทันที ลำดับเดิมจะหาย */
 /* แถบล่างสูงขึ้นทีหลัง (เปิดประชาพิจารณ์ หรือข้อความสรุปยาวขึ้น) การ์ดที่เลือกไว้ต้องขยับหนีขึ้นด้วย */
 if(typeof document!=='undefined'&&typeof ResizeObserver!=='undefined'){ const seen=new WeakMap(); const RO=new ResizeObserver(L=>L.forEach(x=>{ const f=x.target, h=f.offsetHeight, h0=seen.get(f)||0; seen.set(f,h); if(h&&f.matches('.confirmbar')) document.documentElement.style.setProperty('--cbar',h+'px'); /* เผื่อที่ท้ายหน้าให้การ์ดใบสุดท้ายเลื่อนพ้นแถบได้ */ if(!h||h<=h0+4||!h0) return; if(typeof fitCheck==='function') fitCheck(); /* b270: หน้าที่เคยพอดีจออาจไม่พอดีแล้ว ปลดล็อกการเลื่อนก่อน */ const sc=f.closest('.overlay')||document.querySelector('#app'), c=[...sc.querySelectorAll(PICKSEL)].filter(y=>y.offsetHeight&&!f.contains(y)); const ft=f.getBoundingClientRect().top, n=c.filter(y=>{ const r=y.getBoundingClientRect(); return r.top<ft+h-h0&&r.bottom>ft; }).pop(); if(n) pickShow(n); }));
- domWatch('footGrow',()=>document.querySelectorAll('.popfoot,.confirmbar,.cabsum,.bidsum,.campfoot').forEach(f=>{ if(!f._fg){ f._fg=1; RO.observe(f); } })); }
+ domWatch('footGrow',()=>document.querySelectorAll('.popfoot,.confirmbar,.cabsum,.campfoot').forEach(f=>{ if(!f._fg){ f._fg=1; RO.observe(f); } })); }
 /* ================= b261 · ความล้าของรัฐบาล (ผู้เล่นเลือกทางนี้จากผลจำลอง docs/BALANCE_P3.md) =================
    เดิมรัฐบาลที่อยู่นานไม่เสียคะแนนเลย เลือกตั้งรอบหลังจึงชนะ 95–100% ทุกแนว · หักคะแนนทุกภาค 5 ต่อสมัยที่เป็นรัฐบาลมา ไม่นับสมัยฝ่ายค้าน */
 const ELEC_TIRE=5;
