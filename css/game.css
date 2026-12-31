@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:#2b2520;color:var(--ink);font-family:'Sarabun',sans-serif;font-size:var(--fs-lg);line-height:1.6}
-body{min-height:100vh;background:radial-gradient(ellipse at top,#3d342c 0%,#1d1915 70%)}
+body{min-height:100vh;background:radial-gradient(ellipse at top,var(--hb-bg) 0%,#1d1915 70%)}
 .wrap{max-width:760px;margin:0 auto;padding:14px 12px 60px}
 .sheet{background:var(--paper);background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.018) 0 2px,transparent 2px 4px);
   border-radius:var(--r-xs);box-shadow:0 12px 40px rgba(0,0,0,.45);padding:22px 20px;position:relative}
@@ -93,8 +93,9 @@ h1{font-size:var(--fs-6xl)}h2{font-size:var(--fs-5xl)}h3{font-size:var(--fs-lg)}
 
 .goal b{color:#e8c96a}
 
-.termbar span{font-size:var(--fs-xs);padding:2px 10px;border:1.5px solid var(--line);border-radius:2px;color:var(--muted)}
-.termbar span.past{background:#d7e7cf;border-color:#9cc08f;color:var(--c-success-strong)}.termbar span.now{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:700}
+/* b270 · ปีและสมัย: หัวเรื่องชิดซ้าย แถบ 4 ช่องเท่ากันเต็มความกว้างใต้หัวเรื่อง ขอบซ้ายขวาตรงกับแท็บด้านล่าง */
+.termbar span{padding:var(--sp-1) 0 0;border-top:4px solid var(--line);color:var(--muted);font-size:var(--fs-xs);line-height:1.5;text-align:left}
+.termbar span.past{border-color:var(--c-success-border)}.termbar span.now{border-color:var(--ink);color:var(--ink);font-weight:700}
 
 details.sec summary{font-family:var(--font-head);font-weight:700;font-size:var(--fs-xl);cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
 details.sec summary::after{content:'▾';margin-left:auto;transition:transform .2s}details.sec:not([open]) summary::after{transform:rotate(-90deg)}
@@ -1080,7 +1081,7 @@ details.hasact>summary>h3{flex:1 1 0;min-width:0}details.hasact>summary::after{o
 .flowbar .fbcalm2{display:block;font-size:var(--fs-xs);color:var(--c-success);margin-top:2px}
 [data-flow="where"][disabled]{opacity:.45;cursor:not-allowed}
 /* หัววาระ: ป้ายลับขยายได้แต่ไม่สูงเกินบล็อกซ้าย */
-.sheet .memo-head .stamp{position:static;flex:none;transform:rotate(-4deg);line-height:1.2;border-width:2px;white-space:nowrap;max-width:40%;font-size:var(--fs-lg);padding:6px 12px;max-height:58px;align-self:center}
+.sheet .memo-head .stamp{position:static;flex:none;transform:none;line-height:1.2;border-width:2px;white-space:nowrap;max-width:40%;font-size:var(--fs-lg);padding:6px 12px;max-height:58px;align-self:center}
 /* NGO แตะดูข้อมูล */
 u.ngolink{text-decoration:underline dotted;text-underline-offset:3px;cursor:help;font-style:normal}
 .ngopop{position:absolute;z-index:60;width:280px;background:#eef4fb;border:1px solid #bcd3ea;border-left:4px solid var(--c-info);color:#1d3550;border-radius:var(--r-xl);padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:var(--fs-sm);line-height:1.5}
@@ -1273,7 +1274,6 @@ u.ngolink{text-decoration:underline dotted;text-underline-offset:3px;cursor:help
 /* 17) การ์ดข้อมูลเรียบ ไม่มีเงา · สิ่งที่กดได้มีเงาและขอบชัด */
 .tabbody .mcard{box-shadow:none}
 .tabbody .mcard.hasact>.mbtn,.tabbody .mcard.hasact>.kbtn,.tabbody .mcard.hasact>.btn{margin-top:10px}
-.tabbody button.opt:not(.cant),.tabbody button.lvb:not(.cant):not(.on),.tabbody button.wkb:not(.cant){box-shadow:0 2px 0 rgba(31,27,22,.14)}
 .tabbody button.opt:not(.cant):active,.tabbody button.lvb:not(.cant):active,.tabbody button.wkb:not(.cant):active{transform:translateY(1px);box-shadow:none}
 /* 19) ไฮไลต์จากเลขาฯ ใช้สีธีมเลขาฯ ทั้งเกม */
 .secnote,.hsug,.advr.secnote{background:var(--secbg,#fff5f2)!important;border:1px solid var(--secline,#f3b8a6);color:var(--secink,#5a2d1e);border-radius:var(--r-lg)!important;padding:7px 10px!important;font-style:normal}
@@ -1307,7 +1307,7 @@ u.ngolink{text-decoration:underline dotted;text-underline-offset:3px;cursor:help
 
 .facprev .d{display:inline-block;margin:3px}
 .mini.pneed{border:0}
-.termbar{display:flex;justify-content:center;margin:4px 0;gap:6px}
+.termbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-1);margin:var(--sp-2) 0 0}
 .goal2 .glist{display:flex;flex-direction:column;gap:6px}
 .indstrip{display:grid;grid-template-columns:repeat(5,1fr);margin:10px 0;gap:6px}
 .orgrid{display:flex;flex-wrap:wrap;margin:4px 0;gap:6px}
@@ -1964,7 +1964,7 @@ body:has(#app>.sheet[data-dsfull][data-theme="weekend"]){background:#4d5a2b}
 .startsheet .errlink{text-align:center}
 .startsheet .errlink .disclbtn{background:none;border:0;justify-content:center;gap:var(--sp-2);color:var(--c-muted)}
 .rulessheet .rulesbox{border:0;background:none;padding:0;margin:0}
-.rulessheet .rulesbox>summary,.rulessheet [data-intro]{display:none}
+.rulessheet .rulesbox>summary{display:none}
 .startsheet .startgoal{margin:0 0 var(--sp-5);padding:var(--sp-4);border-radius:var(--r-lg)}.startsheet .inp{border-radius:var(--r-lg)}
 .startsheet section.stsec:first-of-type{border-top:0;padding-top:0}
 .startsheet .stsec{position:relative}
@@ -2783,7 +2783,7 @@ i.kv>b{display:block;width:9px;height:5px;background:currentColor;clip-path:poly
 /* ================= b250 · ฝ่ายค้าน ================= */
 .oppsheet{--c-bg:#fff4ec;--c-surface:#fffaf3;--c-surface-soft:#ffe0cc;--c-border:#f3c9a8;--c-border-strong:#8a4a10;--c-muted:#5f3a33}
 .oppsheet .secdock,.oppsheet .sacard{--c-text:#1d1915}
-body:has(#app>.opphud){background:radial-gradient(ellipse at top,#7a3a10 0%,#3a1a10 70%)}
+body:has(#app>.opphud){background:radial-gradient(ellipse at top,var(--hb-bg) 0%,#3a1a10 70%)}
 #app .hud.opphud{border-bottom:3px solid #ffd97a}
 .hud.opphud :is(.st,.ohp){background:#4a1a12;border-color:#4a1a12}
 .hud.opphud .yrpill{background:#ffd97a;color:#1d1915}
@@ -2822,8 +2822,9 @@ body:has(#app>.opphud){background:radial-gradient(ellipse at top,#7a3a10 0%,#3a1
 #app .hud.elechud .st{background:color-mix(in srgb,#233f7a 38%,#14110e);border-color:color-mix(in srgb,#233f7a 38%,#14110e)}
 
 /* ================= b250 · ความรู้สึกแบบแอป: ปุ่มมีน้ำหนัก การ์ดทยอยลง ผลลัพธ์เด้ง สภามีจังหวะ (เล่นครั้งเดียว ปิดเมื่อผู้ใช้ลดการเคลื่อนไหว) ================= */
-:is(.btn.cta,.confirmbar .btn.red,.ofacts>.btn):not(:disabled){box-shadow:inset 0 -4px 0 rgba(0,0,0,.24),0 3px 8px rgba(0,0,0,.2)}
-:is(.btn.cta,.confirmbar .btn.red,.ofacts>.btn):not(:disabled):active{box-shadow:inset 0 2px 0 rgba(0,0,0,.24)}
+/* b270 · กฎเดียว: ปุ่มนูนคือปุ่มหลักของหน้าหรือหน้าต่าง (ไปต่อ ยืนยัน) จอละปุ่ม · ปุ่มอื่นแบนทั้งหมด */
+:is(.btn.cta,:is(.confirmbar,.campfoot,.popfoot,.inact) .btn:not(.ghost)):not(:disabled){box-shadow:inset 0 -4px 0 rgba(0,0,0,.24),0 3px 8px rgba(0,0,0,.2)}
+:is(.btn.cta,:is(.confirmbar,.campfoot,.popfoot,.inact) .btn:not(.ghost)):not(:disabled):active{box-shadow:inset 0 2px 0 rgba(0,0,0,.24)}
 .gburst{position:fixed;z-index:96;pointer-events:none;width:0;height:0}.gburst i{position:absolute;width:8px;height:8px;border-radius:2px;background:#f2a33a;opacity:0}
 .gburst i:nth-child(3n+1){background:#2e7d32}.gburst i:nth-child(3n+2){background:#ffd97a;border-radius:50%}
 @media (prefers-reduced-motion:no-preference){
@@ -3105,7 +3106,7 @@ body .row.campfoot.campfoot{transition:transform .26s var(--mo-ease),visibility 
 /* ท้ายหน้าต่างยาว */
 .overlay>.sheet.sheet>.popfoot.popfoot{position:sticky;bottom:var(--ovb,0px)!important;z-index:6;box-sizing:border-box;width:auto;margin:var(--sp-4) calc(-1*var(--pfx)) 0!important;padding:var(--pf-t,var(--sp-3)) var(--pfx) calc(var(--pf-b,var(--sp-4)) + env(safe-area-inset-bottom,0px))!important;border:0!important;border-top:1px solid var(--theme-card-border,var(--c-border))!important;border-radius:0;background:var(--theme-sheet-end,var(--paper))!important;box-shadow:0 -10px 18px -12px rgba(0,0,0,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
 .overlay>.sheet.sheet>.popfoot.popfoot.last{margin-bottom:calc(-1*var(--pfb))!important;border-radius:0 0 var(--r-2xl) var(--r-2xl)}
-.overlay>.sheet>.popfoot .btn{position:static;margin-top:0!important;margin-bottom:0!important;box-shadow:none!important}.overlay>.sheet>.popfoot>*+.btn.u-w100{margin-top:var(--pf-gap,var(--sp-3))!important}.overlay>.sheet>div.popfoot>.btn:only-child{width:100%}
+.overlay>.sheet>.popfoot .btn{position:static;margin-top:0!important;margin-bottom:0!important}.overlay>.sheet>.popfoot>*+.btn.u-w100{margin-top:var(--pf-gap,var(--sp-3))!important}.overlay>.sheet>div.popfoot>.btn:only-child{width:100%}
 /* ลำดับและจังหวะช่องไฟในหัวข้อของทุกแท็บ */
 #app .tabbody>.yslead{margin:0 0 var(--sp-2);font-size:var(--fs-sm);line-height:1.6}
 #app .tabbody .ord>:not(summary,.moretog,.whyno){margin-top:0;margin-bottom:0}#app .tabbody .ord>:not(summary)+:not(.moretog,.whyno){margin-top:var(--sp-3)}#app .tabbody .ord>summary+*{margin-top:var(--sp-2)}
@@ -3129,7 +3130,7 @@ body .row.campfoot.campfoot{transition:transform .26s var(--mo-ease),visibility 
 .vpick .tgtgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}.vpick .tgtc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:76px;margin:0;padding:var(--sp-2);border:1px solid var(--c-border);border-radius:var(--r-lg);background:var(--c-surface-soft);color:var(--c-text);font:inherit;text-align:left;cursor:pointer}.vpick .tgtc b{font-size:var(--fs-base);line-height:1.35}.vpick .tgtc small{font-size:var(--fs-xs)}.vpick .tgtc em{margin-top:auto;font-style:normal;font-weight:700;font-size:var(--fs-xs);color:var(--c-danger)}.vpick .tgtc.visited{background:var(--c-success-bg)}.vpick .tgtc.visited em{color:var(--c-success-strong)}
 @media (max-width:359px){.vpick .tgtgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* ใช้พื้นที่ให้คุ้ม: สมัยและปีอยู่บนแถบบนแล้ว แท็บอื่นนอกจากสรุปจึงไม่บอกซ้ำ · การ์ดที่มีปุ่มสั้น ปุ่มอยู่แถวเดียวกับบรรทัดสุดท้าย */
-@media (max-width:700px){#app[data-ytab]:not([data-ytab="sum"])>.sheet>.u-tc:first-child>:is(.pgkick,.termbar){display:none}#app[data-ytab]:not([data-ytab="sum"])>.sheet>.u-tc:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#app[data-ytab]:not([data-ytab="sum"])>.sheet .ytwrap{margin-top:0}#app[data-ytab="sum"]>.sheet>.u-tc:first-child{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-1) var(--sp-2);text-align:left}#app[data-ytab="sum"]>.oppsheet>.opphead>small{display:none}#app[data-ytab="sum"]>.sheet>.u-tc:first-child>:is(.pgkick,small){flex:0 0 100%;text-align:left}#app[data-ytab="sum"]>.sheet>.u-tc:first-child :is(.pgtitle,h2){font-size:var(--fs-2xl);margin:0}#app[data-ytab="sum"]>.sheet>.u-tc:first-child>.al{flex:0 0 100%;margin:0}#app[data-ytab="sum"]>.sheet>.u-tc:first-child>.termbar{margin:0;gap:var(--sp-1)}#app[data-ytab="sum"]>.sheet>.u-tc:first-child>.termbar span{padding:2px var(--sp-1)}}
+@media (max-width:700px){#app[data-ytab]:not([data-ytab="sum"])>.sheet>.u-tc:first-child>:is(.pgkick,.termbar){display:none}#app[data-ytab]:not([data-ytab="sum"])>.sheet>.u-tc:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#app[data-ytab]:not([data-ytab="sum"])>.sheet .ytwrap{margin-top:0}#app[data-ytab="sum"]>.sheet>.u-tc:first-child{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-1) var(--sp-2);text-align:left}#app[data-ytab="sum"]>.oppsheet>.opphead>small{display:none}#app[data-ytab="sum"]>.sheet>.u-tc:first-child>:is(.pgkick,small){flex:0 0 100%;text-align:left}#app[data-ytab="sum"]>.sheet>.u-tc:first-child :is(.pgtitle,h2){font-size:var(--fs-2xl);margin:0}#app[data-ytab="sum"]>.sheet>.u-tc:first-child>.al{flex:0 0 100%;margin:0}}
 #app .tabbody .mcard.inl{display:flex;flex-flow:row wrap;align-items:center;gap:var(--sp-2)}#app .tabbody .mcard.inl>*{flex:1 1 100%;margin:0}#app .tabbody .mcard.inl>.inlp{flex:1 1 0;min-width:0}#app .tabbody .mcard.inl>button:last-child{flex:0 0 auto;width:auto;min-width:104px;max-width:55%}
 #app .tabbody .tabdiv{margin:var(--sp-6) 0 0!important}
 
@@ -3290,7 +3291,7 @@ html.fitpage{overflow-y:hidden}html.fitpage body,.fitov{touch-action:pan-x pinch
 #app>.sheet.startsheet.door{display:flex;flex-direction:column;background:var(--hb-bg);min-height:100dvh}
 #app>.sheet.startsheet.startsheet.door:has(.campfoot){padding-bottom:calc(var(--tap) + 48px + env(safe-area-inset-bottom,0px))}
 #app>.startsheet.door .title{margin-bottom:0;padding-bottom:var(--sp-4);flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
-.startsheet.door .startgoal{margin-bottom:var(--sp-4)}.startsheet.door .stlinks{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:0}
+.startsheet.door .startgoal{margin-bottom:var(--sp-4)}.startsheet.door .stlinks{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}
 .startsheet.door .stlink{background:transparent;border-color:var(--hb-line);color:#f3ebdc}.startsheet.door .savewarn{border:0;padding:0 0 var(--sp-3);color:#f3ebdc}
 #app .startsheet.door #arcgo{background:transparent;border-color:var(--hb-line);color:#f3ebdc;margin:0 0 var(--sp-2)}.startsheet.door .cloudbox{color:#f3ebdc;margin:0 0 var(--sp-2)}
 @media (max-width:360px){.startsheet.door.door .title .seal{width:44px;height:44px}.startsheet.door.door .seal>svg{width:32px;height:32px}.startsheet.door .stlink{font-size:var(--fs-xs);padding-left:0;padding-right:0}}
@@ -3299,3 +3300,40 @@ html.fitpage{overflow-y:hidden}html.fitpage body,.fitov{touch-action:pan-x pinch
 /* มือถือแนวนอน: โลโก้และลิงก์ซ้าย เรื่องย่อขวา */
 @media (min-width:560px) and (max-height:520px){#app>.sheet.startsheet.door{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-auto-rows:min-content;align-content:center;column-gap:var(--sp-4);min-height:100dvh;margin-top:0;margin-bottom:0;padding-top:var(--sp-2)}
  #app>.startsheet.door .title{grid-column:1;margin:0;padding:0 0 var(--sp-2);background:none}.startsheet.door .startgoal{grid-column:2;grid-row:1/span 2;align-self:center;margin:0}.startsheet.door>.stlinks{grid-column:1;grid-row:2}.startsheet.door>:is(.savewarn,#arcgo,.cloudbox){grid-column:1/-1;margin:var(--sp-1) 0 0;padding:0}.startsheet.door.door .title .seal{width:44px;height:44px}.startsheet.door.door .seal>svg{width:32px;height:32px}.startsheet.door .stlinks{grid-template-columns:repeat(2,minmax(0,1fr))}.startsheet.door .stlink{min-height:var(--tap);flex-direction:row;gap:var(--sp-1)}}
+
+/* ================= b270 ================= */
+/* หัวแฟ้มวาระสองบรรทัดตรงกัน: ชื่อเอกสาร แล้วลำดับวาระกับจุดในแถวเดียว ตราเอกสารตั้งตรงชิดขอบขวา · หมวดกับที่มาเป็นข้อความแถวเดียว ไม่มีกล่องซ้อน */
+.memo-head>div:first-child:has(>.dotlab+.dots){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:var(--sp-2);row-gap:var(--sp-1)}
+.memo-head>div:has(>.dotlab+.dots)>small{grid-column:1/-1}.memo-head>div>.dotlab:has(+.dots),.memo-head .dotlab+.dots.dots{margin:0}
+#app .sheet.pg-event>.cat{padding:0;border:0;margin:0}#app .sheet.pg-event>.cat+.yr:not(:empty)::before{content:'· '}
+/* หัวเรื่องของปี */
+#app>.sheet>.u-tc:first-child:has(>.termbar) :is(h2,small){text-align:left}
+#app>.sheet>.u-tc:first-child:has(>.termbar){display:block;text-align:left}#app>.sheet>.u-tc:first-child:has(>.termbar)>.al{margin-top:var(--sp-3);text-align:left}#app>.sheet>.u-tc:first-child:has(>.termbar)>.deltas{justify-content:flex-start;margin-top:var(--sp-3)}
+/* กติกาแบบละเอียด: กล่องหมวดแบบเดียวกับหัวข้อในแท็บ */
+.rulessheet ul.rules li.rcat{margin:var(--sp-5) 0 var(--sp-2)}.rulessheet ul.rules li.rcat .catdiv{padding:0;border:0;background:none;font-size:var(--fs-xl);line-height:1.4}
+.rulessheet ul.rules li.rit{margin:0;padding:0 var(--sp-3);background:var(--c-surface);border:1px solid var(--c-border);border-bottom:0}
+.rulessheet ul.rules li.rit.r1{border-radius:var(--r-lg) var(--r-lg) 0 0}.rulessheet ul.rules li.rit.rn{border-bottom:1px solid var(--c-border);border-radius:0 0 var(--r-lg) var(--r-lg)}.rulessheet ul.rules li.rit.r1.rn{border-radius:var(--r-lg)}
+.rulessheet ul.rules details.rule>summary{position:relative;display:block;min-height:var(--tap);padding:calc((var(--tap) - 1.6em)/2) var(--sp-6) calc((var(--tap) - 1.6em)/2) 0;line-height:1.6;list-style:none}.rulessheet details.rule>summary::-webkit-details-marker{display:none}
+.rulessheet details.rule>summary::after{content:'▸';position:absolute;right:0;top:calc((var(--tap) - 1.6em)/2);color:var(--c-muted)}.rulessheet details.rule[open]>summary::after{content:'▾'}
+.rulessheet ul.rules details.rule>div{padding:0 0 var(--sp-3);color:var(--c-text);line-height:1.7}
+/* ปุ่มคู่ท้ายหน้าต่างกว้างเท่ากันเต็มแถว */
+.overlay>.sheet>.row.popfoot>.btn{flex:1 1 0;min-width:0}
+/* ทุนที่ได้คืนอยู่บนสุดของสรุปปีฝ่ายค้าน */
+.oppsheet .opphead+.orefund.orin{margin:var(--sp-3) 0 0}
+/* ถาดคำถามในห้องซัก: ย่อเหลือชื่อกับทุน แตะแล้วกางข้อดีข้อเสียในข้อนั้น · หัวห้อง (ใครตอบ ใครได้เปรียบ) ค้างใต้แถบบนตอนอ่านบทสนทนา */
+#app .qtray>.dlabel{margin:0;font-size:var(--fs-base)}#app .qtray>.dlabel .hsub{font-weight:400}#app .qtray>.qhint{margin:0 0 var(--sp-2);line-height:1.5}#app .qtray>.choices{display:grid;gap:var(--sp-2);margin:0}
+#app .qtray .ch:not(.picked)>.oppd{display:none}#app .qtray .ch{margin:0;min-height:var(--tap);padding-top:var(--sp-2);padding-bottom:var(--sp-2)}
+@media (max-width:1099px) and (min-height:660px){
+ #app>.sheet.pg-event.qlive{padding-bottom:calc(77px + env(safe-area-inset-bottom,0px))}
+ #app .qtray{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:3;margin:var(--sp-3) calc(-1*var(--sp-4)) 0;padding:var(--sp-3) var(--sp-4);background:var(--c-bg);border-top:1px solid var(--c-border);box-shadow:0 -6px 16px rgba(60,20,10,.12)}
+}
+@media (max-width:1099px) and (max-height:759px){#app .qtray>.qhint{display:none}#app .qtray>.dlabel{margin-bottom:var(--sp-2)}}
+@media (max-width:1099px) and (min-height:760px){.qlive .qroom{overflow:clip}.qlive .qhead{position:sticky;top:var(--hudh,136px);z-index:2}}
+@media (min-width:1100px){
+ .wrap.wrap:has(>.qlive){max-width:1140px}#app .qtray>.choices{grid-template-columns:minmax(0,1fr)}
+ #app>.sheet.pg-event.qlive{display:grid;grid-template-columns:minmax(0,1fr) 440px;column-gap:var(--sp-6)}#app>.sheet.pg-event.qlive>*{grid-column:1;min-width:0}
+ #app>.sheet.pg-event.qlive>.qtray{grid-column:2;grid-row:1/-1;align-self:start;position:sticky;top:calc(var(--hudh,96px) + var(--sp-3))}
+}
+#app>.sheet.qlive::after{display:none}#app .qtray .ch.slim:not(.picked):has(>.asmt:not(:empty,.nil))>.chhead::after{content:'▾';align-self:center;color:var(--c-muted)}#app .qtray .ch>.chhead{align-items:center}
+#app .oppsheet>.opphead.opphead{text-align:left}#app .oppsheet>.opphead.opphead :is(h2,small,p){text-align:left}
+@media (min-width:1100px){#app .opside>.secdock.secdock{position:static}}

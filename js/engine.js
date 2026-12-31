@@ -3726,7 +3726,7 @@ function rulesGroup(){ const ul=document.querySelector('ul.rules'); if(!ul||ul._
   const tail=[...ul.querySelectorAll(':scope > li')].filter(li=>!L.includes(li)); const used=new Set(); const frag=[];
   RULECAT.forEach(([n,re],i)=>{ const G2=L.filter(li=>!used.has(li)&&re.test(li.querySelector('summary').textContent.trim())); if(!G2.length) return; G2.forEach(li=>used.add(li)); frag.push([n,G2,i]); });
   const rest=L.filter(li=>!used.has(li)); if(rest.length) frag.push(['📚 อื่นๆ',rest,9]);
-  ul.innerHTML=''; frag.forEach(([n,G2,i])=>{ const h=document.createElement('li'); h.className='rcat'; h.id='rcat'+i; h.innerHTML=`<div class="catdiv">${n} · ${G2.length}</div>`; ul.appendChild(h); G2.forEach(li=>ul.appendChild(li)); }); tail.forEach(li=>ul.appendChild(li));
+  ul.innerHTML=''; frag.forEach(([n,G2,i])=>{ const h=document.createElement('li'); h.className='rcat'; h.id='rcat'+i; h.innerHTML=`<h3 class="catdiv">${n}</h3>`; ul.appendChild(h); G2.forEach((li,j)=>{ li.classList.add('rit'); li.classList.toggle('r1',!j); li.classList.toggle('rn',j===G2.length-1); ul.appendChild(li); }); }); tail.forEach(li=>ul.appendChild(li));
   const nav=document.createElement('div'); nav.className='catnav catrow rulenav'; nav.innerHTML='<small>ไปที่หมวด</small>'+frag.map(([n,G2,i])=>`<button type="button" data-rc="rcat${i}">${n}</button>`).join(''); ul.before(nav);
   nav.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{ const t=document.getElementById(b.dataset.rc); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); }); try{ hsInit(nav); }catch(e){} }
 function rpReady(){ return G.s.cash>=RPREADY.cash&&G.s.eco>=RPREADY.eco; }
@@ -4399,7 +4399,7 @@ function saBand(it){ const r=saBandBase(it); try{ const f=it&&typeof saFind==='f
 /* b163 · ระบบที่ 2: saDock เหลือนิยามเดียว (เดิม 5 ชั้น ชั้นที่ใช้จริงคือชั้นสุดท้าย) */
 function saDock(L,back){ if(typeof document==='undefined') return; document.querySelectorAll('.secdock,.sadock').forEach(x=>x.remove()); if(!$app||!$app.querySelector('.tabbody')||G.secDead||G.preElection||G.elecMode) return; /* b180: แสดงทุกแท็บรวมสรุป (#42) */
   const S=saState(), items=saItems(), todo=items.filter(x=>S.st[x.key]==='todo'), n=todo.length; let head='', title='', btns='', cls='', note='';
-  if(S.cur&&S.curDone===S.cur){ const nx=todo.find(x=>x.key!==S.cur); cls='ok'; head=`✅ เรียบร้อยแล้วค่ะ${nx?` · เหลือ ${n} เรื่อง`:''}`; title=esc(S.ttl[S.cur]||'');
+  if(S.cur&&S.curDone===S.cur){ const nx=todo.find(x=>x.key!==S.cur); cls='ok'; head='เลขาฯ แนะนำ'; title=nx?`✅ เรื่องนี้เรียบร้อยค่ะ เหลืออีก ${n} เรื่อง`:'✅ เรียบร้อยครบทุกเรื่องแล้วค่ะ'; /* b270: ชื่อเรื่องเดิม (เช่น ยังไม่ได้เลือก…) อ่านเหมือนยังไม่ทำ */
     btns=nx?`<button class="btn red" data-sa-next="1">➜ เรื่องถัดไป</button>`:`<button class="btn red" data-sa-close="1">✓ สะสางครบแล้ว</button>`; }
   else { const cur=S.cur&&S.st[S.cur]==='todo'?items.find(x=>x.key===S.cur):null, here=cur&&(cur.tab===yearTab||(cur.tab==='intl'&&yearTab==='gov'));
     const it=here?cur:((yearTab==='sum'&&todo.find(x=>x.key===S.pin))||todo.find(x=>x.tab===yearTab)||todo[0]); if(!it) return; const conf=S.dconf===it.key; title=`${it.i||'📌'} ${esc(it.head)}`;
@@ -4981,9 +4981,9 @@ function descSec(k,nm){ const D=SECG[k]; nm=nm||D.def; return `<div class="pmbub
 function descIdeo(k){ const D=IDEO[k]; const fit=D.like.length?[`✅ สอดคล้อง: ${D.like.map(x=>TAGS[x]).join(' · ')}`,`⚠️ ขัดหลักการ: ${D.dis.map(x=>TAGS[x]).join(' · ')}`]:[]; return `<div class="deltas">${[...D.tags,...fit].map(t=>`<span class="d">${t}</span>`).join('')}</div>`; }
 function descJob(k){ const J=JOBS[k]; const [jd,...jx]=String(J.d).split(' · '); const perk=jx.map(x=>x.replace(/^⭐\s*มีตัวเลือกพิเศษในวาระด้าน/,'⭐ ตัวเลือกพิเศษ: ')); if(/ระดมทุนม็อบ/.test(jd)) perk.push('📣 ระดมทุนม็อบจากเอกชนได้'); return `<div class="deltas"><span class="d">👛 เงินตั้งต้น ${J.w} ล้านบาท</span>${perk.map(x=>`<span class="d">${x}</span>`).join('')}${whoChips(Object.entries(J.grp).map(([g,v])=>[GR[g].icon,GCH_GRP[g]||GR[g].name,-v])).map(t=>`<span class="d">${t}</span>`).join('')}</div>`; }
 function startLinks(sh){ if(sh.querySelector('.stlinks')) return; const row=document.createElement('nav'); row.className='stlinks'; row.setAttribute('aria-label','ข้อมูลและหมายเหตุ');
-  row.innerHTML=`<button class="stlink" data-stl="rules" aria-label="กติกาแบบละเอียด"><span aria-hidden="true">📖</span>กติกา</button><button class="stlink" data-stl="intro" aria-label="ดูบทนำอีกครั้ง"><span aria-hidden="true">🎬</span>ดูบทนำ</button><button class="stlink" data-stl="discl" aria-label="หมายเหตุและข้อจำกัด"><span aria-hidden="true">📄</span>หมายเหตุ</button><button class="stlink" data-stl="move" aria-label="ย้ายบันทึกไปหรือมาจากเครื่องอื่น"><span aria-hidden="true">📲</span>ย้ายบันทึก</button>`;
+  row.innerHTML=`<button class="stlink" data-stl="rules" aria-label="กติกาแบบละเอียด"><span aria-hidden="true">📖</span>กติกา</button><button class="stlink" data-stl="discl" aria-label="หมายเหตุและข้อจำกัด"><span aria-hidden="true">📄</span>หมายเหตุ</button><button class="stlink" data-stl="move" aria-label="ย้ายบันทึกไปหรือมาจากเครื่องอื่น"><span aria-hidden="true">📲</span>ย้ายบันทึก</button>`;
   const at=sh.querySelector('.savenote')||sh.querySelector('#startBtn'); at.after(row);
-  row.querySelector('[data-stl=rules]').onclick=rulesModal; row.querySelector('[data-stl=intro]').onclick=()=>{ if(typeof introShow==='function') introShow(null); };
+  row.querySelector('[data-stl=rules]').onclick=rulesModal;
   row.querySelector('[data-stl=discl]').onclick=()=>{ if(typeof disclModal==='function') disclModal(); };
   row.querySelector('[data-stl=move]').onclick=()=>{ if(typeof saveMoveModal==='function') saveMoveModal(); }; }
 function startTidy(){ const sh=$app&&$app.querySelector(':scope > .sheet'); if(!sh||!document.getElementById('startBtn')) return; sh.classList.add('startsheet');
@@ -5308,24 +5308,28 @@ function oppSaItems(){ const O=G.opp; if(!O||O.phase!=='review') return []; cons
   const R={must:0,should:1,know:2,rec:3}; return L.sort((a,b)=>R[a.lv]-R[b.lv]); }
 function oppSaState(){ const O=G.opp; if(!O.sa||O.sa.y!==G.year) O.sa={y:G.year,seen:{},st:{},cur:null}; return O.sa; }
 function oppSaSync(){ const S=oppSaState(), L=oppSaItems(), now=new Set(L.map(x=>x.key)), fresh=[];
-  Object.keys(S.seen).forEach(k=>{ if(!now.has(k)&&!S.st[k]){ S.st[k]='done'; fresh.push(S.seen[k]); if(S.cur===k) S.cur=null; } else if(now.has(k)&&S.st[k]==='done') delete S.st[k]; });
+  Object.keys(S.seen).forEach(k=>{ if(!now.has(k)&&!S.st[k]){ S.st[k]='done'; fresh.push(S.seen[k]); if(S.cur===k) S.curDone=k; } else if(now.has(k)&&S.st[k]==='done') delete S.st[k]; });
   L.forEach(x=>{ S.seen[x.key]=x.t; }); return {S,L,todo:L.filter(x=>!S.st[x.key]),fresh}; }
 function oppSecPick(){ const r=oppSaSync(); return r.todo[0]||{lv:'ok',t:'ปีนี้ทำเรื่องสำคัญครบแล้วค่ะ',tab:null}; }
 function oppSecDock(){ if(typeof document==='undefined'||!$app||G.secDead) return; $app.querySelectorAll('.secdock').forEach(x=>x.remove()); $app.querySelectorAll('.sa-target').forEach(x=>{ x.classList.remove('sa-target'); delete x.dataset.satag; });
-  const O=G.opp; if(!O||O.phase!=='review'||!$app.querySelector('#otabs')) return; const {S,L,todo,fresh}=oppSaSync();
+  const O=G.opp, g0=O&&$app.querySelector('#oppgo'); if(g0){ /* b270: หน้าแรกของฝ่ายค้านมีแถบเลขาฯ เลย ให้รู้ว่าเลขาฯ อยู่ตรงไหนตั้งแต่ต้น */ const d=document.createElement('section'); d.className='secdock ok'; d.dataset.theme='secretary'; d.setAttribute('role','status'); d.setAttribute('aria-label','เลขาฯ ผู้ช่วย'); d.innerHTML=`<div class="sdh"><span class="pmav" aria-hidden="true">${SEC().i}</span><small>เลขาฯ แนะนำ</small></div><b class="sdt">${esc(sx('เริ่มจากลงพื้นที่ก่อน จบปีแล้ว{me}สรุปงานให้{k}'))}</b>`; g0.before(d); const sh=g0.closest('.sheet'); if(sh) sh.style.setProperty('--cta-h',(g0.offsetHeight+5)+'px'); return; }
+  if(!O||O.phase!=='review'||!$app.querySelector('#otabs')) return; const {S,L,todo,fresh}=oppSaSync();
   if(fresh.length){ try{ Motion.play('sec',2,{ic:SEC().i,t:'✅ เรียบร้อยค่ะ',key:'osa_'+G.year+'_'+fresh.join('|')}); }catch(e){ toast(`✅ ${secNm()}: ${fresh[0]} เรียบร้อยค่ะ`); } }
-  const it=todo.find(x=>x.key===S.cur)||todo.find(x=>x.tab===oppTab)||todo[0], last=G.year>=4||O.snap;
-  const d=document.createElement('section'); d.dataset.theme='secretary'; d.setAttribute('role','status'); d.setAttribute('aria-label','เลขาฯ ผู้ช่วยฝ่ายค้าน');
-  const hd=n=>`<div class="sdh"><span class="pmav" aria-hidden="true">${SEC().i}</span><small>${n}</small><button class="sdlist" data-osa-list="1" aria-label="ดูเรื่องทั้งหมดปีนี้">☰</button></div>`;
-  if(!it){ d.className='secdock ok'; d.innerHTML=hd(`✅ เลขาฯ พรรค · ${Object.keys(S.seen).length?'ครบทุกเรื่องแล้วค่ะ':'ปีนี้ไม่มีเรื่องค้างค่ะ'}`)+`<b class="sdt">${last?'พร้อมไปสู่การเลือกตั้งได้เลยค่ะ':'พร้อมเปิดแฟ้มลงพื้นที่ปีหน้าได้เลยค่ะ'}</b>`; }
-  else { const here=it.tab===oppTab, tgt=here&&it.sel?$app.querySelector(it.sel):null, Lv=FLVN[it.lv]||['💡','แนะนำ'];
+  /* b270 · ตรรกะเดียวกับแถบเลขาฯ ฝั่งรัฐบาล (saDock): ทำเสร็จแล้วชวนไปเรื่องถัดไป · เรื่องต้องทำและควรทำถามยืนยันก่อนข้าม · ย่อ ขยาย หลบตอนเลื่อน และเสนอตัวเมื่อหลงเหมือนกัน */
+  const last=G.year>=4||O.snap, d=document.createElement('section'); d.dataset.theme='secretary'; d.setAttribute('role','status'); d.setAttribute('aria-label','เลขาฯ ผู้ช่วย');
+  const hd=n=>`<div class="sdh"><span class="pmav" aria-hidden="true">${SEC().i}</span><small>${n}</small><button class="sdlist" data-osa-list="1" aria-label="ดูงานที่ต้องสะสางทั้งหมด">☰</button></div>`, n=todo.length;
+  if(S.cur&&S.curDone===S.cur){ const nx=todo.find(x=>x.key!==S.cur); d.className='secdock ok'; d.innerHTML=hd('เลขาฯ แนะนำ')+`<b class="sdt">${nx?`✅ เรื่องนี้เรียบร้อยค่ะ เหลืออีก ${n} เรื่อง`:'✅ เรียบร้อยครบทุกเรื่องแล้วค่ะ'}</b><div class="sdb">${nx?`<button class="btn red" data-osa-next="${nx.key}">➜ เรื่องถัดไป</button>`:'<button class="btn red" data-osa-close="1">✓ สะสางครบแล้ว</button>'}</div>`; }
+  else { const cur=todo.find(x=>x.key===S.cur), here=!!cur&&cur.tab===oppTab, it=here?cur:todo.find(x=>x.tab===oppTab)||todo[0];
+   if(!it){ d.className='secdock ok'; d.innerHTML=hd(Object.keys(S.seen).length?'✅ เรื่องที่ต้องสะสางปีนี้ครบแล้วค่ะ':'ปีนี้ไม่มีเรื่องค้างค่ะ')+`<b class="sdt">${last?'พร้อมไปสู่การเลือกตั้งได้เลยค่ะ':'พร้อมเปิดแฟ้มลงพื้นที่ปีหน้าได้เลยค่ะ'}</b>`; }
+   else { const tgt=here&&it.sel?$app.querySelector(it.sel):null, Lv=FLVN[it.lv]||['💡','แนะนำ'], conf=S.dconf===it.key, miss=here&&!it.ack&&!tgt;
     d.className='secdock lv-'+it.lv+(here?' cur':'');
-    const note=[!here?`อยู่ในแท็บ ${OPP_TABN[it.tab]}`:'',it.why].filter(Boolean).join(' · ');
-    const btns=`<button class="btn ghost" data-osa-skip="${it.key}">${it.ack?'👌 รับทราบ':'ปีนี้ไม่ทำ'}</button>`+(!here?`<button class="btn red" data-osa-go="${it.key}">📍 พาไปที่ปุ่ม</button>`:tgt&&!it.ack?`<button class="btn red" data-osa-show="${it.key}">📍 พาไปที่ปุ่ม</button>`:'');
-    d.innerHTML=hd(`<em class="sdlv">${Lv[0]} ${Lv[1].replace(/ ไม่บังคับ$/,'')}</em> เลขาฯ พรรค · เหลือ ${todo.length} เรื่อง`)+`<b class="sdt">${esc(it.t)}</b>${note?`<p class="sdnote">${esc(note)}</p>`:''}${btns?`<div class="sdb">${btns}</div>`:''}`;
-    if(tgt&&S.cur===it.key){ tgt.classList.add('sa-target'); tgt.dataset.satag='👇 '+secN()+': กดที่นี่'; } }
+    const note=miss?'ในหน้านี้ไม่มีปุ่มของเรื่องนี้แล้ว อาจจัดการไปแล้ว หรือปีนี้ยังทำไม่ได้':it.why||'';
+    const no=`<button class="btn ghost" data-osa-skip="${it.key}">${conf?'ยืนยัน ปีนี้ไม่ทำ':'ปีนี้ไม่ทำ'}</button>`;
+    const btns=it.ack?`<button class="btn red" data-osa-skip="${it.key}">👌 รับทราบ</button>`:no+(miss?`<button class="btn red" data-osa-ok="${it.key}">✓ ทำแล้ว</button>`:here?`<button class="btn red" data-osa-show="${it.key}">📍 พาไปที่ปุ่ม</button>`:`<button class="btn red" data-osa-go="${it.key}">📍 พาไปที่ปุ่ม</button>`);
+    d.innerHTML=hd(`<em class="sdlv">${Lv[0]} ${Lv[1].replace(/ ไม่บังคับ$/,'')}</em>${it.lv==='should'||it.lv==='rec'?'<span class="sdop" title="ความเห็นเลขาฯ ไม่ใช่ข้อเท็จจริงของระบบ">💬<span class="sdopt"> ความเห็นเลขาฯ</span></span> ':''} ${here?`กำลังทำ · เหลือ ${n} เรื่อง`:`เลขาฯ แนะนำ · เหลือ ${n} เรื่อง`}`)+`<b class="sdt">${esc(it.t)}</b>${note?`<p class="sdnote">${esc(note)}</p>`:''}<div class="sdb">${btns}</div>`;
+    if(tgt){ tgt.classList.add('sa-target'); tgt.dataset.satag='👇 '+secN()+': กดที่นี่'; } } }
   const nx=$app.querySelector('#oppnext'); if(nx){ nx.before(d); const sh=nx.closest('.sheet'); if(sh) sh.style.setProperty('--cta-h',nx.offsetHeight+'px'); } else $app.querySelector('.sheet')?.append(d); }
-function oppSaShow(k){ const S=oppSaState(), it=oppSaItems().find(x=>x.key===k); if(!it) return renderOpp(); S.cur=k; oppTab=it.tab; renderOpp();
+function oppSaShow(k){ const S=oppSaState(), it=oppSaItems().find(x=>x.key===k); if(!it) return renderOpp(); S.cur=k; S.curDone=null; S.dconf=null; oppTab=it.tab; renderOpp();
   const t=it.sel&&$app.querySelector(it.sel); if(t){ t.classList.add('sa-target'); t.dataset.satag='👇 '+secN()+': กดที่นี่'; scrollShow(t,true); } else window.scrollTo({top:0}); }
 function oppFitCi(i){ return OPP_FITX[i]??OPP_FIT[OPP_LOCAL[i][1]]; }
 function oppFx(i,ci){ const B=OPP_OFX[ci], fit=oppFitCi(i)===ci, m=fit?OPP_FITM:1, n=ci===2?(((G.opp||{}).xpN||{})[G.year]||0):0, tire=ci===2?Math.max(.4,1-.2*n):1;
@@ -5359,7 +5363,7 @@ function sdClamp(d){ if(!d) return; const t=d.querySelector('.sdt'), n=d.querySe
   const stop=()=>{ clearTimeout(_saIdleT); ev.forEach(x=>window.removeEventListener(x,stop,true)); }; setTimeout(()=>ev.forEach(x=>window.addEventListener(x,stop,{capture:true,once:true})),300);
   _saIdleT=setTimeout(()=>{ stop(); const t=document.querySelector('.sa-target'); if(!t) return; try{ localStorage.setItem('pm_sanudge','1'); }catch(e){} try{ t.scrollIntoView({block:'center',behavior:(typeof Motion!=='undefined'&&Motion.reduced&&Motion.reduced())?'auto':'smooth'}); }catch(e){} t.classList.add('sa-nudge'); setTimeout(()=>t.classList.remove('sa-nudge'),2600); },6000); }
 /* การ์ดแนะนำเลขาฯ: มาทันทีที่เข้าหน้าปีงบประมาณปีที่ 1 (รัฐบาล) หรือห้องยุทธศาสตร์ครั้งแรก (ฝ่ายค้าน) · ถ้ามีหน้าต่างอื่นค้างอยู่ จะขึ้นต่อทันทีที่ปิด */
-function saIntroWhenFree(fn,tries){ tries=tries||0; if(tries>4500) return; if(document.querySelector('.overlay')||(G&&(G.alignNeed||G._alignJust))) return setTimeout(()=>saIntroWhenFree(fn,tries+1),400); fn(); }
+function saIntroWhenFree(fn,tries){ tries=tries||0; if(tries>4500) return; if(document.querySelector('.overlay,.cut,.mo-layer.mo-l2,.mo-layer.mo-l3')||(G&&(G.alignNeed||G._alignJust))) return setTimeout(()=>saIntroWhenFree(fn,tries+1),400); fn(); }
 function oppSaIntroSeen(){ return !G||!!G.saIntroO||G.year>2||saIntroOff(); }
 /* การ์ดแนะนำเลขาฯ อีกครั้งเมื่อพลิกจากฝ่ายค้านมาเป็นรัฐบาล (งานต่างจากเดิม) · ครั้งเดียวต่อเกม */
 function saIntroGov5(){ if(!document.getElementById('ytabs')||G.saIntroG5) return; G.saIntroG5=G.saIntro1=1; document.querySelectorAll('.saintroov').forEach(x=>x.remove()); const S=SEC(), o=document.createElement('div'); o.className='overlay saintroov'; o.dataset.theme='secretary';

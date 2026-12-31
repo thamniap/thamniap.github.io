@@ -3749,7 +3749,7 @@ const INVCARD={hsr:['🚄','รถไฟความเร็วสูง','เ�
   cityplan:['🚈','รถไฟฟ้าหัวเมือง','6 เมือง · เลือกเมือง สเปก และรูปแบบลงทุน','ระบบรางในเมืองหลักของแต่ละภาค ลดรถติดและทำให้เมืองพร้อมเป็นเจ้าภาพงานใหญ่','ได้: คุณภาพชีวิตคนเมือง · ฐานเสียงภาคนั้น · ความพร้อมของเมือง'],
   mega:['🏗️','เมกะโปรเจกต์ระดับประเทศ','สมัยละ 1 โครงการ · เลือกภาค โครงการ และรูปแบบ','โครงการใหญ่ที่เปลี่ยนหน้าตาภูมิภาค ฐานเสียงขึ้นทันที แลกกับเงิน หนี้ และแรงกดดันจากกลุ่มผลประโยชน์','ได้: ฐานเสียงภาคนั้นขึ้นทันที · เศรษฐกิจภูมิภาค'],
   npark:['🏞️','อุทยานแห่งชาติขนาดใหญ่','เลือกภาคและรูปแบบอุทยาน','ประกาศพื้นที่อนุรักษ์ผืนใหญ่ ช่วยสิ่งแวดล้อมและการท่องเที่ยว แต่ต้องจัดการกับคนในพื้นที่','ได้: สิ่งแวดล้อม · ท่องเที่ยว · ภาพลักษณ์']};
-const AB_SKIP='#app>.sheet,#toptint,.cpill,.sacard.inmodal,.popfoot,.vm,.hud,.hud .st,.startsheet .title,#app>.sheet>.plfoot,.d,.tag,.pros,.edge,.orgrid>span,.pneed,.chip,.trchip,.ctag,.minchip,.yrpill,.strchip,.campfoot,.ytwrap,.stickfoot,.confirmbar,.navrow';
+const AB_SKIP='#app>.sheet,.qtray,#toptint,.cpill,.sacard.inmodal,.popfoot,.vm,.hud,.hud .st,.startsheet .title,#app>.sheet>.plfoot,.d,.tag,.pros,.edge,.orgrid>span,.pneed,.chip,.trchip,.ctag,.minchip,.yrpill,.strchip,.campfoot,.ytwrap,.stickfoot,.confirmbar,.navrow';
 
 /* ---- ดีลสีเทา = เงินเข้ากระเป๋านายกฯ เท่านั้น · รายได้ที่เข้าคลังไม่ใช่ดีลสีเทา · การให้เอกชนเดินรถตามสัมปทานไม่ใช่คอร์รัปชัน ---- */
 const GREY_TREASURY=/สัมปทาน|นิรโทษกรรมภาษี|โอนแต่ภาระ|ช่องโหว่|คงกฎเดิม|ขายสินทรัพย์/;
