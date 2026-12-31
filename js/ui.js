@@ -973,7 +973,7 @@ function renderChronicle(){ unfloat(); document.querySelectorAll('.overlay').for
  <p class="hisend">จบบันทึกรัฐบาล ${esc(G.name)}<br>${endYears()}</p>
  <div class="confirmbar ready"><div class="cbrow"><button class="btn ghost" id="cback">← กลับ</button><button class="btn red" id="cagain">เริ่มรัฐบาลใหม่</button></div></div></div>`;
  const h=document.querySelector('.hud'); if(h) h.classList.add('endhud'); $app.querySelectorAll('.legl').forEach(rankNear); window.scrollTo(0,0);
- document.getElementById('cback').onclick=()=>renderEnd(); document.getElementById('cagain').onclick=()=>renderStart(); }
+ document.getElementById('cback').onclick=()=>renderEnd(); document.getElementById('cagain').onclick=startAgain; }
 /* อันดับ: เห็นรอบตัวท่านก่อน 5 คน กดดูครบได้ */
 function rankNear(ol){ const L=[...ol.children], me=Math.max(0,L.findIndex(x=>x.classList.contains('me'))); if(L.length<=6) return; const a=Math.max(0,Math.min(me-2,L.length-5)); L.forEach((x,i)=>{ x.hidden=i<a||i>a+4; }); ol.style.counterReset='lg '+a;
  const b=document.createElement('button'); b.type='button'; b.className='moretog'; b.textContent=`ดูครบ ${L.length} อันดับ ▾`; b.onclick=()=>{ L.forEach(x=>{ x.hidden=false; }); ol.style.counterReset=''; b.remove(); }; ol.after(b); }
@@ -1700,7 +1700,7 @@ function renderEnd(){
    <div class="row"><button class="u-f1 btn red" id="again">เริ่มต้นใหม่</button></div></div>`;
   endSplit();
   window.scrollTo({top:0,behavior:'smooth'});
-  document.getElementById('again').onclick=()=>renderStart();
+  document.getElementById('again').onclick=startAgain;
 }
 function facCards(){ return FACS.map(f=>{ const v=Math.round(G.fac[f.id]), posts=POSTS.filter(P=>G.cab[P.id]&&G.cab[P.id].from===f.id).length, exp=(facExp()[f.id]||0), seats=Math.round(G.seats.gov*G.facShare[f.id]);
   return `<div class="prow fcard"><div class="fch"><b>${f.i} ${f.n}</b><span class="fsat ${v<35?'bad':v>=60?'ok':'mid'}">พอใจ ${v}</span></div><div class="bar hbar"><i style="width:${v}%;background:${v<35?'#c0392b':v<50?'#d49a2a':'#6fae6a'}"></i></div>

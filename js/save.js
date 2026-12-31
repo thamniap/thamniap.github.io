@@ -24,7 +24,7 @@ function loadGo(o){ const k=o.kind, E=G.turnEvents||[];
 flowBefore('renderEnd','step4',function(){ try{ localStorage.removeItem(SAVEK); }catch(e){} });
 if(typeof document!=='undefined') document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-save]'); if(b){ e.stopPropagation(); saveGame(evIndex&&G.turnEvents&&document.querySelector('.ch')?'event':'year',true); } },true);
 flowWrap('renderStart','saveInfo2',prev=>function(){ const r=prev(); if(typeof document==='undefined') return r; const sb=document.getElementById('startBtn'); if(!sb) return r;
-  const S=saveInfo(); if(S) sb.insertAdjacentHTML('afterend',`<p class="sechint savewarn">💾 มีบันทึกค้างอยู่: ${esc(S.name)} ปีที่ ${S.year}${S.at?' '+S.at:''} · บันทึกล่าสุด ${new Date(S.t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})} · ถ้าเริ่มใหม่ บันทึกนี้จะถูกทับ</p>`);
+  const S=saveInfo(); if(S) sb.insertAdjacentHTML('afterend',`<p class="sechint savewarn">💾 ${esc(S.name)} ปีที่ ${S.year}${S.at?' '+S.at:''} · บันทึกล่าสุด ${new Date(S.t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</p>`);
   const f=sb.onclick; if(f) sb.onclick=function(e){ const g0=G; const res=f.call(this,e); if(G&&G!==g0&&G.name){ try{ localStorage.removeItem(SAVEK); }catch(_){} try{ saveGame('year'); }catch(_){} } return res; };
   return r; }); /* b186: เด้งเฉพาะเมื่อข้อมูลที่บันทึกเปลี่ยนจริง */
 function ckToast(where){ try{ const sig=JSON.stringify(G); if(sig===_lastSaveSig) return; _lastSaveSig=sig; }catch(e){} toast(`💾 บันทึกอัตโนมัติ… ปีที่ ${G.year}${where?' · '+where:''}`,{cls:'auto save',ms:2200}); }
